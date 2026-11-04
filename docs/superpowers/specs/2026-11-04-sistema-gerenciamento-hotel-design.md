@@ -83,7 +83,7 @@ src/
 3. As dependências não formam ciclos. Na notação abaixo, `A → B` significa que A usa B:
    - `hospedagens → cobranca → reservas → tarifas → quartos`
    - `hospedagens → reservas`, `hospedagens → quartos` e `reservas → quartos`
-   - `reservas → hospedes`
+   - `reservas → hospedes` e `hospedagens → hospedes`
    - `cobranca → caixa` e `cobranca → qrcode`
    - `qrcode → reservas` e `qrcode → quartos`
    - `acesso` e `hotel` são usados por todos.
