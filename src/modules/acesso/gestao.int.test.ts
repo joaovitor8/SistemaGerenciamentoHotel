@@ -1,3 +1,6 @@
+// O que é: testes da administração de usuários e perfis.
+// Onde é usado: "npm run test:int".
+
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
@@ -25,6 +28,7 @@ const adm = atorCom(...PERMISSOES);
 // Pode gerenciar, mas tem bem menos acesso que um administrador.
 const limitado = atorCom("usuarios.gerenciar", "perfis.gerenciar", "quartos.ver");
 
+// Busca o id de um perfil pelo nome.
 async function idDoPerfil(nome: string): Promise<string> {
   await garantirPerfisIniciais();
   const [p] = await db.select().from(perfis).where(eq(perfis.nome, nome));
@@ -266,6 +270,7 @@ describe("auditoria", () => {
   });
 });
 
+// Busca o registro de auditoria de um item.
 async function ultimaAuditoriaDo(entidadeId: string) {
   const r = await listarAuditoria(adm, { pagina: 1 });
   return r.itens.find((i) => i.entidadeId === entidadeId);

@@ -1,5 +1,9 @@
+// O que é: tela de página não encontrada.
+// Onde é usado: o Next.js mostra quando o endereço não existe.
+
 import Link from "next/link";
 
+// Avisa do erro e oferece um link para o início.
 export default function NaoEncontrado() {
   return (
     <main className="px-4 py-10 md:px-8">

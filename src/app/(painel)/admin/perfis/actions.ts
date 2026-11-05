@@ -1,3 +1,6 @@
+// O que é: as ações de salvar e excluir perfil.
+// Onde é usado: admin/perfis/formularios.tsx.
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -8,6 +11,7 @@ import { obterAtor } from "@/modules/acesso/sessao-next";
 
 const ROTA = "/admin/perfis";
 
+// Salva o perfil e atualiza a página.
 export async function salvarPerfilAcao(
   _e: ResultadoAcao<void> | null,
   d: FormData,
@@ -23,6 +27,7 @@ export async function salvarPerfilAcao(
   });
 }
 
+// Exclui o perfil e atualiza a página.
 export async function excluirPerfilAcao(
   _e: ResultadoAcao<void> | null,
   d: FormData,

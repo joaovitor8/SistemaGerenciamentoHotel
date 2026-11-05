@@ -1,8 +1,12 @@
+// O que é: funções de data no fuso de Brasília.
+// Onde é usado: formatarDataHora na tela de auditoria. As demais entram com as reservas (fase 3).
+
 export type DataISO = string; // 'AAAA-MM-DD'
 
 const FUSO = "America/Sao_Paulo";
 const DIA_MS = 86_400_000;
 
+// Devolve a data de hoje em Brasília, no formato AAAA-MM-DD.
 export function hojeBrasil(agora: Date = new Date()): DataISO {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: FUSO,
@@ -12,25 +16,30 @@ export function hojeBrasil(agora: Date = new Date()): DataISO {
   }).format(agora);
 }
 
+// Converte AAAA-MM-DD em número, para fazer contas sem influência do fuso.
 function paraUTC(d: DataISO): number {
   const [ano, mes, dia] = d.split("-").map(Number);
   return Date.UTC(ano, mes - 1, dia);
 }
 
+// Soma ou subtrai dias de uma data.
 export function adicionarDias(d: DataISO, n: number): DataISO {
   return new Date(paraUTC(d) + n * DIA_MS).toISOString().slice(0, 10);
 }
 
+// Lista as noites de uma estadia, sem incluir o dia da saída.
 export function noitesEntre(entrada: DataISO, saida: DataISO): DataISO[] {
   const total = Math.round((paraUTC(saida) - paraUTC(entrada)) / DIA_MS);
   return Array.from({ length: Math.max(total, 0) }, (_, i) => adicionarDias(entrada, i));
 }
 
+// Converte AAAA-MM-DD para dd/mm/aaaa.
 export function formatarData(d: DataISO): string {
   const [ano, mes, dia] = d.split("-");
   return `${dia}/${mes}/${ano}`;
 }
 
+// Mostra data e hora no horário de Brasília.
 export function formatarDataHora(d: Date): string {
   return new Intl.DateTimeFormat("pt-BR", {
     timeZone: FUSO,

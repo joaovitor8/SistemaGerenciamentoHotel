@@ -1,3 +1,6 @@
+// O que é: testes da conversão de valores.
+// Onde é usado: "npm run test:unit".
+
 import { describe, expect, it } from "vitest";
 import { formatarBRL, parseBRL } from "./dinheiro";
 import { ErroValidacao } from "./erros";

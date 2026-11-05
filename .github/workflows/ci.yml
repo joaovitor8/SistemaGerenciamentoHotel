@@ -1,3 +1,6 @@
+# O que é: verificação automática de lint, tipos, testes e build.
+# Onde é usado: GitHub Actions, a cada push e pull request.
+
 name: CI
 
 on:

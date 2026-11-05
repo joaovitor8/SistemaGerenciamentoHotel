@@ -1,3 +1,6 @@
+# O que é: configuração do servidor HTTPS.
+# Onde é usado: serviço caddy do docker-compose.prod.yml.
+
 {$DOMINIO} {
 	encode zstd gzip
 	reverse_proxy app:3000

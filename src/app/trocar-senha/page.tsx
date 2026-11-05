@@ -1,9 +1,13 @@
+// O que é: a página de troca de senha.
+// Onde é usado: rota /trocar-senha e link do menu lateral.
+
 import { redirect } from "next/navigation";
 import { obterAtorOpcional } from "@/modules/acesso/sessao-next";
 import { FormularioTrocaSenha } from "./formulario";
 
 export const metadata = { title: "Trocar senha" };
 
+// Mostra o formulário para quem está logado.
 export default async function PaginaTrocaSenha() {
   const ator = await obterAtorOpcional();
   if (!ator) redirect("/login");

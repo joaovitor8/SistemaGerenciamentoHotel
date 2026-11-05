@@ -1,3 +1,6 @@
+// O que é: testes dos dados do hotel.
+// Onde é usado: "npm run test:int".
+
 import { count, sql } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { db } from "@/db";

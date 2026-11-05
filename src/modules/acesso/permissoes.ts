@@ -1,3 +1,7 @@
+// O que é: a lista de permissões, seus nomes na tela e os perfis iniciais.
+// Onde é usado: acesso/service.ts, acesso/gestao.ts, src/ui/menu.ts e a tela de perfis.
+
+// Todas as permissões que existem no sistema.
 export const PERMISSOES = [
   "usuarios.gerenciar",
   "perfis.gerenciar",
@@ -40,14 +44,17 @@ export const PERMISSOES = [
   "relatorios.financeiros",
 ] as const;
 
+// Tipo que aceita apenas um código da lista acima.
 export type Permissao = (typeof PERMISSOES)[number];
 
+// Permissões que o perfil Gerente não recebe.
 const SO_ADMINISTRADOR: readonly Permissao[] = [
   "usuarios.gerenciar",
   "perfis.gerenciar",
   "hotel.configurar",
 ];
 
+// Nome e grupo de cada permissão, usados na tela de perfis.
 export const GRUPOS_PERMISSOES: { grupo: string; itens: { codigo: Permissao; rotulo: string }[] }[] = [
   {
     grupo: "Administração",
@@ -130,6 +137,7 @@ export const GRUPOS_PERMISSOES: { grupo: string; itens: { codigo: Permissao; rot
   },
 ];
 
+// Perfis criados na instalação do sistema.
 export const PERFIS_INICIAIS: Record<string, { acessoTotal: boolean; permissoes: Permissao[] }> = {
   Administrador: { acessoTotal: true, permissoes: [] },
   Gerente: {

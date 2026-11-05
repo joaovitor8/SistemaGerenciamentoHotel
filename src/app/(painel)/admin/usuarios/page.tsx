@@ -1,3 +1,6 @@
+// O que é: a página de usuários.
+// Onde é usado: rota /admin/usuarios.
+
 import { listarPerfis, listarUsuarios } from "@/modules/acesso/gestao";
 import { obterAtor } from "@/modules/acesso/sessao-next";
 import { AcessoNegado, CabecalhoPagina, Tabela } from "@/ui/pagina";
@@ -5,6 +8,7 @@ import { AcoesUsuario, FormularioNovoUsuario } from "./formularios";
 
 export const metadata = { title: "Usuários" };
 
+// Confere a permissão e lista os usuários.
 export default async function PaginaUsuarios() {
   const ator = await obterAtor();
   if (!ator.permissoes.has("usuarios.gerenciar")) return <AcessoNegado />;

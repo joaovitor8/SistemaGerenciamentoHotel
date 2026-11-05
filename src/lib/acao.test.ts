@@ -1,3 +1,6 @@
+// O que é: testes de executarAcao.
+// Onde é usado: "npm run test:unit".
+
 import { describe, expect, it, vi } from "vitest";
 import { executarAcao } from "./acao";
 import { ErroNaoEncontrado, ErroNegocio, ErroPermissao, ErroValidacao } from "./erros";

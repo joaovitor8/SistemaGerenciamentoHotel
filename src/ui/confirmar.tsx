@@ -1,9 +1,13 @@
+// O que é: pede confirmação antes de uma ação destrutiva.
+// Onde é usado: telas de usuários e de perfis.
+
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState, type RefObject } from "react";
 import { Botao } from "./botao";
 
+// Mostra o botão e abre uma janela para confirmar o envio.
 export function Confirmar({
   rotulo,
   titulo,

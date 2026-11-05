@@ -1,3 +1,6 @@
+// O que é: o formulário dos dados do hotel.
+// Onde é usado: admin/hotel/page.tsx.
+
 "use client";
 
 import type { Hotel } from "@/modules/hotel/service";
@@ -7,6 +10,7 @@ import { CampoForm, CampoTexto } from "@/ui/campo";
 import { useFormulario } from "@/ui/formulario";
 import { salvarHotelAcao } from "./actions";
 
+// Mostra e permite editar os dados do hotel.
 export function FormularioHotel({ hotel }: { hotel: Hotel }) {
   const { resultado: r, enviando, form } = useFormulario(salvarHotelAcao);
   return (

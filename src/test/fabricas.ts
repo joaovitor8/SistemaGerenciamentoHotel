@@ -1,3 +1,6 @@
+// O que é: cria dados prontos para os testes.
+// Onde é usado: testes *.test.ts e pasta e2e.
+
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -6,10 +9,12 @@ import { perfis, usuarios } from "@/modules/acesso/schema";
 import { gerarHashSenha } from "@/modules/acesso/senha";
 import { garantirPerfisIniciais, type Ator } from "@/modules/acesso/service";
 
+// Cria um usuário fictício com as permissões informadas.
 export function atorCom(...permissoes: Permissao[]): Ator {
   return { usuarioId: randomUUID(), nome: "Teste", permissoes: new Set(permissoes) };
 }
 
+// Grava um usuário real no banco de teste e devolve o login.
 export async function novoUsuario(perfil = "Recepção") {
   await garantirPerfisIniciais();
   const [p] = await db.select().from(perfis).where(eq(perfis.nome, perfil));

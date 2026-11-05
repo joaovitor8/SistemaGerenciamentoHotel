@@ -1,3 +1,6 @@
+// O que é: testes da limpeza de dados no log.
+// Onde é usado: "npm run test:unit".
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { instalarFiltroDeLog, registrarErro, semParametros } from "./log";
 

@@ -1,3 +1,6 @@
+// O que é: as ações sobre usuários.
+// Onde é usado: admin/usuarios/formularios.tsx.
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -13,8 +16,10 @@ import { obterAtor } from "@/modules/acesso/sessao-next";
 
 const ROTA = "/admin/usuarios";
 
+// Resposta de uma ação que gerou senha temporária.
 type ComSenha = { senha: string };
 
+// Cria o usuário e devolve a senha temporária.
 export async function criarUsuarioAcao(
   _e: ResultadoAcao<ComSenha> | null,
   d: FormData,
@@ -30,6 +35,7 @@ export async function criarUsuarioAcao(
   });
 }
 
+// Muda o perfil do usuário.
 export async function mudarPerfilAcao(
   _e: ResultadoAcao<void> | null,
   d: FormData,
@@ -43,6 +49,7 @@ export async function mudarPerfilAcao(
   });
 }
 
+// Desativa o usuário ativo, ou reativa o desativado.
 export async function alternarAtivoAcao(
   _e: ResultadoAcao<void> | null,
   d: FormData,
@@ -56,6 +63,7 @@ export async function alternarAtivoAcao(
   });
 }
 
+// Gera uma nova senha temporária.
 export async function senhaTemporariaAcao(
   _e: ResultadoAcao<ComSenha> | null,
   d: FormData,

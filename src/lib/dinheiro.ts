@@ -1,9 +1,13 @@
+// O que é: converte valores entre o formato em reais e centavos inteiros.
+// Onde é usado: ainda sem uso nas telas. Entra com as tarifas (fase 2).
+
 import { ErroValidacao } from "./erros";
 
 const COM_MILHAR = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/;
 const SEM_MILHAR = /^\d+(,\d{1,2})?$/;
 const PONTO_DECIMAL = /^\d+\.\d{1,2}$/;
 
+// Converte um texto como "R$ 1.234,56" em centavos (123456).
 export function parseBRL(texto: string): number {
   const limpo = texto.replace(/R\$/gi, "").replace(/\s/g, "");
   const negativo = limpo.startsWith("-");
@@ -20,6 +24,7 @@ export function parseBRL(texto: string): number {
   return negativo ? -centavos : centavos;
 }
 
+// Converte centavos em texto, como "R$ 1.234,56".
 export function formatarBRL(centavos: number): string {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
     centavos / 100,

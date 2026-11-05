@@ -1,6 +1,10 @@
+// O que é: a tabela com os dados do estabelecimento. Ela tem sempre uma única linha.
+// Onde é usado: hotel/service.ts e "npm run db:gerar".
+
 import { sql } from "drizzle-orm";
 import { check, integer, pgTable, text } from "drizzle-orm/pg-core";
 
+// Dados, horários, regras e Wi-Fi do hotel.
 export const hotel = pgTable(
   "hotel",
   {

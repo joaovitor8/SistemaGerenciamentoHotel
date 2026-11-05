@@ -1,3 +1,6 @@
+// O que é: testes da instalação e da gravação na auditoria.
+// Onde é usado: "npm run test:int".
+
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db";
 import { ErroValidacao } from "@/lib/erros";

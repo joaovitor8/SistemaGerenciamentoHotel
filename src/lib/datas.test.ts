@@ -1,3 +1,6 @@
+// O que é: testes das funções de data.
+// Onde é usado: "npm run test:unit".
+
 import { describe, expect, it } from "vitest";
 import { adicionarDias, formatarData, formatarDataHora, hojeBrasil, noitesEntre } from "./datas";
 

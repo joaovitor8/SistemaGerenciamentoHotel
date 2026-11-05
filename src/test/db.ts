@@ -1,6 +1,10 @@
+// O que é: limpeza do banco de teste.
+// Onde é usado: testes *.int.test.ts e e2e/preparar.ts.
+
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
+// Apaga os dados de todas as tabelas.
 export async function limparBanco(): Promise<void> {
   const tabelas = await db.execute<{ tablename: string }>(
     sql`select tablename from pg_tables where schemaname = 'public'`,

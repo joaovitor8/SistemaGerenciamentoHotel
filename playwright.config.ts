@@ -1,3 +1,6 @@
+// O que é: configuração dos testes no navegador.
+// Onde é usado: "npm run test:e2e".
+
 import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
 

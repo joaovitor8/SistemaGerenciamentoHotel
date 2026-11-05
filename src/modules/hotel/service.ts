@@ -1,9 +1,13 @@
+// O que é: lê e salva os dados do hotel.
+// Onde é usado: página e ação em src/app/(painel)/admin/hotel.
+
 import { z } from "zod";
 import { db, type Db } from "@/db";
 import { validar } from "@/lib/validacao";
 import { exigirPermissao, type Ator } from "@/modules/acesso/service";
 import { hotel } from "./schema";
 
+// Os dados do hotel, sem o id interno.
 export type Hotel = Omit<typeof hotel.$inferSelect, "id">;
 
 const HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -26,6 +30,7 @@ const esquemaHotel = z.object({
     .max(100, "Informe até 100 anos."),
 });
 
+// Lê os dados do hotel. Cria a linha se ela ainda não existir.
 export async function obterHotel(tx: Db = db): Promise<Hotel> {
   await tx.insert(hotel).values({ id: 1 }).onConflictDoNothing();
   const [{ id, ...dados }] = await tx.select().from(hotel);
@@ -33,6 +38,7 @@ export async function obterHotel(tx: Db = db): Promise<Hotel> {
   return dados;
 }
 
+// Valida e salva os dados do hotel.
 export async function salvarHotel(ator: Ator, dados: Hotel): Promise<void> {
   exigirPermissao(ator, "hotel.configurar");
   const valores = validar(esquemaHotel, dados);

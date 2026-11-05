@@ -1,3 +1,6 @@
+// O que é: os botões do sistema.
+// Onde é usado: formulários em src/app, src/ui/confirmar.tsx e a página de erro do painel.
+
 "use client";
 
 import type { ButtonHTMLAttributes } from "react";
@@ -12,6 +15,7 @@ const ESTILOS: Record<Variante, string> = {
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante };
 
+// Botão comum, nas variantes primário, secundário e perigo.
 export function Botao({ variante = "primario", className = "", ...props }: Props) {
   return (
     <button
@@ -22,6 +26,7 @@ export function Botao({ variante = "primario", className = "", ...props }: Props
   );
 }
 
+// Botão que envia um formulário.
 // Desabilita durante o envio: evita lançamentos repetidos por duplo clique.
 export function BotaoEnviar({
   children,

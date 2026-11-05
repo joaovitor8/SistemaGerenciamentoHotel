@@ -1,3 +1,6 @@
+// O que é: a estrutura das telas, com menu lateral e gaveta no celular.
+// Onde é usado: src/app/(painel)/layout.tsx.
+
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
@@ -6,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import type { ItemMenu } from "./menu";
 
+// Mostra os links do menu e destaca a página atual.
 function Navegacao({
   itens,
   aoNavegar,
@@ -49,6 +53,7 @@ function Navegacao({
   );
 }
 
+// Mostra o nome do usuário e os atalhos de trocar senha e sair.
 function Rodape({ nome, sair }: { nome: string; sair: () => Promise<void> }) {
   return (
     <div className="border-t border-white/15 p-4 text-sm text-white">
@@ -67,6 +72,7 @@ function Rodape({ nome, sair }: { nome: string; sair: () => Promise<void> }) {
   );
 }
 
+// Mostra o nome do sistema, com link para o início.
 function Marca() {
   return (
     <Link href="/" className="block px-6 py-5 text-lg font-semibold tracking-tight text-white">
@@ -75,6 +81,7 @@ function Marca() {
   );
 }
 
+// Monta o menu e a área de conteúdo da página.
 export function Casca({
   itens,
   nome,

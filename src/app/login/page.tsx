@@ -1,9 +1,13 @@
+// O que é: a página de login.
+// Onde é usado: rota /login.
+
 import { redirect } from "next/navigation";
 import { obterAtorOpcional } from "@/modules/acesso/sessao-next";
 import { FormularioLogin } from "./formulario";
 
 export const metadata = { title: "Entrar" };
 
+// Mostra o login, ou vai ao início se já estiver logado.
 export default async function PaginaLogin() {
   if (await obterAtorOpcional()) redirect("/");
   return (

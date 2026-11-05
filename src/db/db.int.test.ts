@@ -1,3 +1,6 @@
+// O que é: teste que confirma a conexão com o banco.
+// Onde é usado: "npm run test:int".
+
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { db } from "@/db";

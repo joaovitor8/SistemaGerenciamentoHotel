@@ -1,5 +1,9 @@
+// O que é: a lista de itens do menu.
+// Onde é usado: src/app/(painel)/layout.tsx e a página inicial do painel.
+
 import type { Permissao } from "@/modules/acesso/permissoes";
 
+// Um link do menu.
 export type ItemMenu = { rota: string; titulo: string; grupo: string };
 
 const ITENS: (ItemMenu & { permissao: Permissao })[] = [
@@ -9,6 +13,7 @@ const ITENS: (ItemMenu & { permissao: Permissao })[] = [
   { rota: "/admin/auditoria", titulo: "Auditoria", grupo: "Administração", permissao: "auditoria.ver" },
 ];
 
+// Devolve só os itens que a pessoa tem permissão para ver.
 export function itensDoMenu(permissoes: ReadonlySet<Permissao>): ItemMenu[] {
   return ITENS.filter((i) => permissoes.has(i.permissao)).map(({ rota, titulo, grupo }) => ({
     rota,

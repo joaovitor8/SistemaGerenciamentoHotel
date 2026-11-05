@@ -1,6 +1,10 @@
+// O que é: mensagens de erro e de sucesso dos formulários.
+// Onde é usado: formulários em src/app.
+
 import Link from "next/link";
 import type { ResultadoAcao } from "@/lib/acao";
 
+// Mostra uma mensagem de erro.
 export function AvisoErro({ children }: { children: React.ReactNode }) {
   return (
     <div role="alert" className="rounded border border-perigo/40 bg-superficie px-3 py-2 text-sm text-perigo">
@@ -9,6 +13,7 @@ export function AvisoErro({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Mostra uma mensagem de sucesso.
 export function AvisoSucesso({ children }: { children: React.ReactNode }) {
   return (
     <div role="status" className="rounded border border-sucesso/40 bg-superficie px-3 py-2 text-sm text-sucesso">
@@ -17,6 +22,7 @@ export function AvisoSucesso({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Escolhe a mensagem certa conforme o resultado da ação.
 export function AvisoResultado<T>({
   resultado,
   sucesso,
@@ -48,6 +54,7 @@ export function AvisoResultado<T>({
   );
 }
 
+// Devolve o erro de um campo específico, se houver.
 export function erroDoCampo<T>(resultado: ResultadoAcao<T> | null, campo: string) {
   return resultado && !resultado.ok ? resultado.campos?.[campo] : undefined;
 }

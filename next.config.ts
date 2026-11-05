@@ -1,3 +1,6 @@
+// O que é: configuração do Next.js.
+// Onde é usado: "npm run dev" e "npm run build".
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {

@@ -1,3 +1,6 @@
+// O que é: testes de /api/saude.
+// Onde é usado: "npm run test:int".
+
 import { describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
 import { GET } from "./route";

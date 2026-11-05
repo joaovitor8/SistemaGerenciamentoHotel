@@ -1,3 +1,6 @@
+// O que é: testes do catálogo de permissões e dos perfis.
+// Onde é usado: "npm run test:unit".
+
 import { describe, expect, it } from "vitest";
 import { ErroPermissao } from "@/lib/erros";
 import { atorCom } from "@/test/fabricas";

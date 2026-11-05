@@ -1,3 +1,6 @@
+// O que é: testes do filtro do menu por permissão.
+// Onde é usado: "npm run test:unit".
+
 import { describe, expect, it } from "vitest";
 import { PERMISSOES } from "@/modules/acesso/permissoes";
 import { itensDoMenu } from "./menu";

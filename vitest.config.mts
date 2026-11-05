@@ -1,3 +1,6 @@
+// O que é: configuração dos testes unitários e de integração.
+// Onde é usado: "npm run test:unit" e "npm run test:int".
+
 import "dotenv/config";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";

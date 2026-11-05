@@ -1,3 +1,6 @@
+// O que é: testes de login, bloqueio, sessão e troca de senha.
+// Onde é usado: "npm run test:int".
+
 import { beforeEach, describe, expect, it } from "vitest";
 import { ErroNegocio, ErroValidacao } from "@/lib/erros";
 import { limparBanco } from "@/test/db";

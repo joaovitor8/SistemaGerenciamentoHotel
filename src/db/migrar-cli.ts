@@ -1,3 +1,6 @@
+// O que é: script de terminal que atualiza a estrutura do banco.
+// Onde é usado: comando "npm run db:migrar" e inicialização do app em docker-compose.prod.yml.
+
 import "dotenv/config";
 import { aplicarMigracoes } from "./migrar";
 

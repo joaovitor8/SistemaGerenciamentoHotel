@@ -1,3 +1,6 @@
+// O que é: o formulário de troca de senha.
+// Onde é usado: trocar-senha/page.tsx.
+
 "use client";
 
 import { AvisoResultado, erroDoCampo } from "@/ui/aviso";
@@ -6,6 +9,7 @@ import { CampoForm } from "@/ui/campo";
 import { useFormulario } from "@/ui/formulario";
 import { trocarSenhaAcao } from "./actions";
 
+// Mostra os campos de senha atual e nova senha.
 export function FormularioTrocaSenha() {
   const { resultado, enviando, form } = useFormulario(trocarSenhaAcao);
   return (

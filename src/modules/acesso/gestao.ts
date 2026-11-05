@@ -1,3 +1,6 @@
+// O que é: administração de usuários, perfis e consulta da auditoria.
+// Onde é usado: telas e ações em src/app/(painel)/admin/usuarios, perfis e auditoria.
+
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -18,15 +21,18 @@ const esquemaUsuario = z.object({
   perfilId: z.uuid("Selecione um perfil."),
 });
 
+// Gera uma senha aleatória para o primeiro acesso.
 function novaSenhaTemporaria(): string {
   return randomBytes(12).toString("base64url");
 }
 
+// Diz se o erro do banco foi de valor repetido.
 function ehUnicidade(erro: unknown): boolean {
   const e = erro as { code?: string; cause?: { code?: string } };
   return (e.code ?? e.cause?.code) === "23505";
 }
 
+// Impede mexer em algo com mais permissões do que a pessoa tem.
 function exigirAcessoSuficiente(ator: Ator, permissoes: Iterable<Permissao>): void {
   if ([...permissoes].some((p) => !ator.permissoes.has(p)))
     throw new ErroNegocio(
@@ -35,6 +41,7 @@ function exigirAcessoSuficiente(ator: Ator, permissoes: Iterable<Permissao>): vo
     );
 }
 
+// Busca o perfil e confere se a pessoa pode usá-lo. Devolve o perfil.
 async function exigirPodeUsarPerfil(tx: Db, ator: Ator, perfilId: string) {
   const [perfil] = await tx.select().from(perfis).where(eq(perfis.id, perfilId));
   if (!perfil) throw new ErroNaoEncontrado("Perfil");
@@ -42,6 +49,7 @@ async function exigirPodeUsarPerfil(tx: Db, ator: Ator, perfilId: string) {
   return perfil;
 }
 
+// Busca o usuário e confere se a pessoa pode gerenciá-lo.
 async function exigirPodeGerenciarUsuario(tx: Db, ator: Ator, usuarioId: string) {
   const [alvo] = await tx.select().from(usuarios).where(eq(usuarios.id, usuarioId));
   if (!alvo) throw new ErroNaoEncontrado("Usuário");
@@ -49,6 +57,7 @@ async function exigirPodeGerenciarUsuario(tx: Db, ator: Ator, usuarioId: string)
   return { alvo, perfil };
 }
 
+// Impede que o sistema fique sem nenhum administrador ativo.
 // Trava o perfil para dois administradores não se removerem ao mesmo tempo.
 async function garantirOutroAdministrador(tx: Transacao, usuarioId: string): Promise<void> {
   const [alvo] = await tx
@@ -71,6 +80,7 @@ async function garantirOutroAdministrador(tx: Transacao, usuarioId: string): Pro
     );
 }
 
+// Cria um usuário e devolve sua senha temporária.
 export async function criarUsuario(
   ator: Ator,
   entrada: { nome: string; email: string; perfilId: string },
@@ -103,6 +113,7 @@ export async function criarUsuario(
   }
 }
 
+// Altera o nome ou o perfil de um usuário.
 export async function atualizarUsuario(
   ator: Ator,
   entrada: { id: string; nome?: string; perfilId?: string },
@@ -136,6 +147,7 @@ export async function atualizarUsuario(
   });
 }
 
+// Desativa um usuário e encerra suas sessões.
 export async function desativarUsuario(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "usuarios.gerenciar");
   await db.transaction(async (tx) => {
@@ -152,6 +164,7 @@ export async function desativarUsuario(ator: Ator, id: string): Promise<void> {
   });
 }
 
+// Libera de novo o acesso de um usuário desativado.
 export async function reativarUsuario(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "usuarios.gerenciar");
   await db.transaction(async (tx) => {
@@ -169,6 +182,7 @@ export async function reativarUsuario(ator: Ator, id: string): Promise<void> {
   });
 }
 
+// Cria uma nova senha temporária e encerra as sessões do usuário.
 export async function gerarSenhaTemporaria(ator: Ator, id: string): Promise<string> {
   exigirPermissao(ator, "usuarios.gerenciar");
   const senha = novaSenhaTemporaria();
@@ -190,6 +204,7 @@ export async function gerarSenhaTemporaria(ator: Ator, id: string): Promise<stri
   return senha;
 }
 
+// Lista os usuários com o nome do perfil.
 export async function listarUsuarios(ator: Ator) {
   exigirPermissao(ator, "usuarios.gerenciar");
   return db
@@ -206,6 +221,7 @@ export async function listarUsuarios(ator: Ator) {
     .orderBy(usuarios.nome);
 }
 
+// Lista os perfis com suas permissões.
 export async function listarPerfis(ator: Ator) {
   if (!ator.permissoes.has("perfis.gerenciar")) exigirPermissao(ator, "usuarios.gerenciar");
   const lista = await db.select().from(perfis).orderBy(perfis.nome);
@@ -216,6 +232,7 @@ export async function listarPerfis(ator: Ator) {
   }));
 }
 
+// Cria ou edita um perfil e suas permissões.
 export async function salvarPerfil(
   ator: Ator,
   entrada: { id?: string; nome: string; permissoes: Permissao[] },
@@ -273,6 +290,7 @@ export async function salvarPerfil(
   }
 }
 
+// Exclui um perfil que não esteja em uso.
 export async function excluirPerfil(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "perfis.gerenciar");
   await db.transaction(async (tx) => {
@@ -295,6 +313,7 @@ export async function excluirPerfil(ator: Ator, id: string): Promise<void> {
   });
 }
 
+// Busca o histórico de ações, com filtros e páginas.
 export async function listarAuditoria(
   ator: Ator,
   filtros: { entidade?: string; usuarioId?: string; de?: Date; ate?: Date; pagina: number },

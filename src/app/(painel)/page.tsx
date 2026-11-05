@@ -1,8 +1,12 @@
+// O que é: a página inicial após o login.
+// Onde é usado: rota /.
+
 import Link from "next/link";
 import { obterAtor } from "@/modules/acesso/sessao-next";
 import { itensDoMenu } from "@/ui/menu";
 import { CabecalhoPagina } from "@/ui/pagina";
 
+// Mostra uma saudação e os atalhos do perfil.
 export default async function PaginaInicial() {
   const ator = await obterAtor();
   const itens = itensDoMenu(ator.permissoes);

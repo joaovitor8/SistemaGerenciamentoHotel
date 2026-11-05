@@ -1,6 +1,10 @@
+# O que é: os serviços do sistema em produção.
+# Onde é usado: no servidor do cliente.
+
 name: hotel-producao
 
 services:
+  # Banco de dados.
   db:
     image: postgres:17
     restart: unless-stopped
@@ -16,6 +20,7 @@ services:
       timeout: 5s
       retries: 20
 
+  # O sistema. Atualiza o banco e depois inicia.
   app:
     build: .
     restart: unless-stopped
@@ -27,6 +32,7 @@ services:
       APP_URL: https://${DOMINIO:?defina DOMINIO}
     command: ["sh", "-c", "node dist-scripts/db/migrar-cli.cjs && exec node server.js"]
 
+  # Recebe os acessos e cuida do HTTPS.
   caddy:
     image: caddy:2
     restart: unless-stopped

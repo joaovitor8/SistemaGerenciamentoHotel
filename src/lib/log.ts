@@ -1,9 +1,14 @@
+// O que é: grava erros no log do servidor, sem dados pessoais.
+// Onde é usado: src/lib/acao.ts e src/instrumentation.ts.
+
+// Remove do texto os valores enviados nas consultas ao banco.
 // Drizzle inclui os valores da consulta na mensagem: "Failed query: ...\nparams: ...".
 // Os valores podem ter várias linhas, então o corte vai até a pilha ou o fim do texto.
 export function semParametros(texto: string): string {
   return texto.replace(/\nparams:[\s\S]*?(?=\n\s+at |$)/g, "\nparams: [omitidos]");
 }
 
+// Grava um erro no log, em JSON, com o código da ocorrência.
 export function registrarErro(ocorrencia: string, erro: unknown): void {
   const e = erro instanceof Error ? erro : new Error(String(erro));
   console.error(
@@ -19,6 +24,7 @@ export function registrarErro(ocorrencia: string, erro: unknown): void {
   );
 }
 
+// Remove dados sensíveis de um item enviado ao console.
 function limpar(valor: unknown): unknown {
   if (typeof valor === "string") return semParametros(valor);
   if (valor instanceof Error) {
@@ -29,6 +35,7 @@ function limpar(valor: unknown): unknown {
   return valor;
 }
 
+// Faz o console.error passar pela limpeza antes de escrever.
 // Erros de página são escritos pelo próprio Next, sem passar por registrarErro.
 export function instalarFiltroDeLog(alvo: Pick<Console, "error">): void {
   const original = alvo.error.bind(alvo);

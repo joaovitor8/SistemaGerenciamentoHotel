@@ -1,3 +1,6 @@
+// O que é: os formulários da página de usuários.
+// Onde é usado: admin/usuarios/page.tsx.
+
 "use client";
 
 import { AvisoResultado, erroDoCampo } from "@/ui/aviso";
@@ -12,8 +15,10 @@ import {
   senhaTemporariaAcao,
 } from "./actions";
 
+// Perfil mostrado nas listas de seleção.
 type Perfil = { id: string; nome: string };
 
+// Monta o aviso com a senha temporária.
 function senhaGerada(d: { senha: string }) {
   return (
     <>
@@ -23,6 +28,7 @@ function senhaGerada(d: { senha: string }) {
   );
 }
 
+// Formulário para criar um usuário.
 export function FormularioNovoUsuario({ perfis }: { perfis: Perfil[] }) {
   const { resultado: r, enviando, form } = useFormulario(criarUsuarioAcao, { limparAoSalvar: true });
   return (
@@ -48,6 +54,7 @@ export function FormularioNovoUsuario({ perfis }: { perfis: Perfil[] }) {
   );
 }
 
+// Botões da linha: mudar perfil, gerar senha e desativar ou reativar.
 export function AcoesUsuario({
   usuario,
   perfis,

@@ -1,3 +1,6 @@
+// O que é: script que cria os perfis e o primeiro administrador.
+// Onde é usado: comando "npm run instalar" e, em produção, dist-scripts/scripts/instalar.cjs.
+
 import "dotenv/config";
 import { instalar } from "@/modules/acesso/service";
 

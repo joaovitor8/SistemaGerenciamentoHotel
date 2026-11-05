@@ -1,3 +1,6 @@
+// O que é: o formulário de login.
+// Onde é usado: login/page.tsx.
+
 "use client";
 
 import { AvisoResultado } from "@/ui/aviso";
@@ -6,6 +9,7 @@ import { CampoForm } from "@/ui/campo";
 import { useFormulario } from "@/ui/formulario";
 import { entrarAcao } from "./actions";
 
+// Mostra os campos de e-mail e senha.
 export function FormularioLogin() {
   const { resultado, enviando, form } = useFormulario(entrarAcao);
   return (

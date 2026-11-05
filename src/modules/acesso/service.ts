@@ -1,3 +1,7 @@
+// O que é: regras de login, sessão, permissão e auditoria.
+// Onde é usado: sessao-next.ts, gestao.ts, hotel/service.ts, ações de login, senha e saída,
+// src/scripts/instalar.ts e src/test/fabricas.ts.
+
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { db, type Db } from "@/db";
@@ -6,12 +10,15 @@ import { PERFIS_INICIAIS, PERMISSOES, type Permissao } from "./permissoes";
 import { auditoria, perfilPermissoes, perfis, sessoes, usuarios } from "./schema";
 import { gerarHashSenha, TAMANHO_MINIMO_SENHA, verificarSenha } from "./senha";
 
+// Quem está fazendo a ação e o que essa pessoa pode fazer.
 export type Ator = { usuarioId: string; nome: string; permissoes: ReadonlySet<Permissao> };
 
+// Lança ErroPermissao se a pessoa não tiver a permissão.
 export function exigirPermissao(ator: Ator, permissao: Permissao): void {
   if (!ator.permissoes.has(permissao)) throw new ErroPermissao();
 }
 
+// Grava uma ação sensível no histórico.
 export async function registrarAuditoria(
   tx: Db,
   ev: {
@@ -33,15 +40,18 @@ export async function registrarAuditoria(
   });
 }
 
+// Tira espaços e deixa o e-mail em minúsculas.
 export function normalizarEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+// Lança erro se a senha for curta demais.
 export function validarSenha(senha: string, campo = "senha"): void {
   if (senha.length < TAMANHO_MINIMO_SENHA)
     throw new ErroValidacao({ [campo]: `Use ao menos ${TAMANHO_MINIMO_SENHA} caracteres.` });
 }
 
+// Cria os perfis iniciais que ainda não existem.
 export async function garantirPerfisIniciais(tx: Db = db): Promise<void> {
   for (const [nome, perfil] of Object.entries(PERFIS_INICIAIS)) {
     const [criado] = await tx
@@ -56,6 +66,7 @@ export async function garantirPerfisIniciais(tx: Db = db): Promise<void> {
   }
 }
 
+// Prepara um sistema novo: cria os perfis e o primeiro administrador.
 export async function instalar(admin: { nome: string; email: string; senha: string }): Promise<void> {
   validarSenha(admin.senha);
   const email = normalizarEmail(admin.email);
@@ -82,10 +93,12 @@ const ATUALIZAR_USO_MS = 60_000;
 const CREDENCIAIS_INVALIDAS =
   "E-mail ou senha incorretos. Após várias tentativas, o acesso fica bloqueado por 15 minutos.";
 
+// Calcula o hash do token. O banco nunca guarda o token original.
 function hashDoToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+// Confere a senha contra um hash falso, só para gastar o mesmo tempo.
 // Hash descartável: conta inexistente leva o mesmo tempo que senha errada.
 let hashFicticio: Promise<string> | undefined;
 function verificarFicticio(senha: string): Promise<boolean> {
@@ -93,6 +106,7 @@ function verificarFicticio(senha: string): Promise<boolean> {
   return hashFicticio.then((h) => verificarSenha(h, senha));
 }
 
+// Faz o login: confere e-mail e senha, controla o bloqueio e abre a sessão.
 export async function autenticar(
   email: string,
   senha: string,
@@ -136,12 +150,14 @@ export async function autenticar(
   return { token: await abrirSessao(u.id, agora), trocarSenha: u.trocarSenha };
 }
 
+// Cria uma sessão e devolve o token para o cookie.
 export async function abrirSessao(usuarioId: string, agora: Date = new Date()): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   await db.insert(sessoes).values({ tokenHash: hashDoToken(token), usuarioId, ultimoUso: agora });
   return token;
 }
 
+// Lista as permissões de um perfil.
 export async function permissoesDoPerfil(perfilId: string, acessoTotal: boolean): Promise<Set<Permissao>> {
   if (acessoTotal) return new Set(PERMISSOES);
   const linhas = await db
@@ -152,6 +168,7 @@ export async function permissoesDoPerfil(perfilId: string, acessoTotal: boolean)
   return new Set(linhas.map((l) => l.permissao).filter((p): p is Permissao => validas.has(p)));
 }
 
+// Descobre quem é o usuário pelo token. Devolve null se a sessão não for válida.
 export async function atorDaSessao(
   token: string,
   agora: Date = new Date(),
@@ -189,10 +206,12 @@ export async function atorDaSessao(
   };
 }
 
+// Encerra uma sessão, como no botão Sair.
 export async function encerrarSessao(token: string): Promise<void> {
   await db.delete(sessoes).where(eq(sessoes.tokenHash, hashDoToken(token)));
 }
 
+// Troca a senha do usuário e encerra todas as suas sessões.
 export async function trocarSenha(ator: Ator, atual: string, nova: string): Promise<void> {
   validarSenha(nova, "nova");
   if (atual === nova) throw new ErroValidacao({ nova: "A nova senha precisa ser diferente." });

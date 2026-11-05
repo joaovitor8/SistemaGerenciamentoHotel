@@ -1,3 +1,6 @@
+# O que é: arquivos que ficam fora da imagem Docker.
+# Onde é usado: docker build.
+
 node_modules
 .next
 .git

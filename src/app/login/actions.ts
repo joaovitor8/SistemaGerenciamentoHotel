@@ -1,3 +1,6 @@
+// O que é: a ação executada no servidor ao entrar.
+// Onde é usado: login/formulario.tsx.
+
 "use server";
 
 import { redirect } from "next/navigation";
@@ -5,6 +8,7 @@ import { executarAcao, type ResultadoAcao } from "@/lib/acao";
 import { definirCookieSessao } from "@/modules/acesso/sessao-next";
 import { autenticar } from "@/modules/acesso/service";
 
+// Faz o login, grava o cookie e redireciona.
 export async function entrarAcao(
   _estado: ResultadoAcao<void> | null,
   dados: FormData,

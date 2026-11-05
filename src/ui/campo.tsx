@@ -1,3 +1,6 @@
+// O que é: campos de formulário com rótulo, ajuda e erro.
+// Onde é usado: formulários em src/app.
+
 import { useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const ENTRADA =
@@ -5,6 +8,7 @@ const ENTRADA =
 
 type Comum = { rotulo: string; erro?: string; ajuda?: string };
 
+// Monta o rótulo, a ajuda e o erro em volta de um campo.
 function Moldura({
   id,
   rotulo,
@@ -28,6 +32,7 @@ function Moldura({
   );
 }
 
+// Campo de texto, e-mail, senha, número ou horário.
 export function CampoForm({
   rotulo,
   erro,
@@ -48,6 +53,7 @@ export function CampoForm({
   );
 }
 
+// Campo de seleção em lista.
 export function CampoSelecao({
   rotulo,
   erro,
@@ -71,6 +77,7 @@ export function CampoSelecao({
   );
 }
 
+// Campo de texto com várias linhas.
 export function CampoTexto({
   rotulo,
   erro,

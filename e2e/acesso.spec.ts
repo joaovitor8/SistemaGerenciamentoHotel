@@ -1,3 +1,6 @@
+// O que é: testes de login e administração em um navegador real.
+// Onde é usado: "npm run test:e2e".
+
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { alertaDoFormulario, entrar, entrarComo, semRolagemHorizontal } from "./ajuda";

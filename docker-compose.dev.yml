@@ -1,4 +1,8 @@
+# O que é: bancos de dados para desenvolvimento e testes.
+# Onde é usado: rodando docker compose na sua máquina.
+
 services:
+  # Banco de desenvolvimento, na porta 5432.
   db:
     image: postgres:17
     environment:
@@ -10,6 +14,7 @@ services:
     volumes:
       - hotel_dev:/var/lib/postgresql/data
 
+  # Banco de teste, na porta 5433. Os dados somem ao parar.
   db_teste:
     image: postgres:17
     environment:

@@ -1,3 +1,6 @@
+// O que é: configuração da ferramenta que gera as migrations.
+// Onde é usado: "npm run db:gerar".
+
 import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
 

@@ -1,3 +1,6 @@
+// O que é: os formulários e cartões de perfil.
+// Onde é usado: admin/perfis/page.tsx.
+
 "use client";
 
 import { useEffect, useId, useState } from "react";
@@ -9,8 +12,10 @@ import { Confirmar } from "@/ui/confirmar";
 import { useFormulario } from "@/ui/formulario";
 import { excluirPerfilAcao, salvarPerfilAcao } from "./actions";
 
+// Dados de um perfil na tela.
 type Perfil = { id: string; nome: string; sistema: boolean; permissoes: Permissao[] };
 
+// Formulário com o nome e as permissões, para criar ou editar.
 function FormularioPerfil({ perfil, aoSalvar }: { perfil?: Perfil; aoSalvar: () => void }) {
   const { resultado: r, enviando, form } = useFormulario(salvarPerfilAcao);
   useEffect(() => {
@@ -53,6 +58,7 @@ function FormularioPerfil({ perfil, aoSalvar }: { perfil?: Perfil; aoSalvar: () 
   );
 }
 
+// Botão que abre o formulário de novo perfil.
 export function NovoPerfil() {
   const [aberto, setAberto] = useState(false);
   if (!aberto) return <Botao onClick={() => setAberto(true)}>Novo perfil</Botao>;
@@ -64,6 +70,7 @@ export function NovoPerfil() {
   );
 }
 
+// Mostra um perfil, com as opções de editar e excluir.
 export function CartaoPerfil({ perfil }: { perfil: Perfil }) {
   const id = useId();
   const [editando, setEditando] = useState(false);

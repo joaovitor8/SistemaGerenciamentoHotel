@@ -1,3 +1,6 @@
+// O que é: a página do histórico de ações sensíveis.
+// Onde é usado: rota /admin/auditoria.
+
 import Link from "next/link";
 import { formatarDataHora } from "@/lib/datas";
 import { listarAuditoria } from "@/modules/acesso/gestao";
@@ -8,6 +11,7 @@ export const metadata = { title: "Auditoria" };
 
 const POR_PAGINA = 50;
 
+// Lista o histórico em páginas.
 export default async function PaginaAuditoria({
   searchParams,
 }: {
