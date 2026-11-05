@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+.superpowers
+docs
+e2e
+test-results
+playwright-report
+dist-scripts

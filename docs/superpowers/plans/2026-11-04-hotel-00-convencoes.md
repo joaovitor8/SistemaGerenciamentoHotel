@@ -88,6 +88,11 @@ function obterAtor(): Promise<Ator>; // lê o cookie; sem sessão válida, redir
 - **Serviço:** `async function nome(ator: Ator, entrada: Entrada, tx: Db = db): Promise<Saida>`. A primeira linha chama `exigirPermissao`, a segunda valida `entrada` com Zod e, em erro, lança `ErroValidacao`. Funções internas chamadas por outros módulos dentro de uma transação recebem `tx` como primeiro parâmetro e não checam permissão.
 - **Regras puras:** ficam em `rules.ts`, sem acesso ao banco, e são testadas com `*.test.ts`.
 - **Ação de servidor:** `'use server'` em `actions.ts` ao lado da tela. Sempre `executarAcao(async () => servico(await obterAtor(), entrada))`.
+- **Formulário:** sempre `useFormulario(acao, { limparAoSalvar? })` de `src/ui/formulario.ts`, com `<form {...form}>` e `<BotaoEnviar enviando={enviando}>`. Não usar `<form action={...}>` em formulários de dados, porque o React limpa os campos mesmo quando a ação volta com erro.
+- **Ação destrutiva:** usar `<Confirmar>` de `src/ui/confirmar.tsx` dentro do formulário.
+- **Página:** toda página chama `obterAtor()` e, sem permissão, devolve `<AcessoNegado />`. Layouts não rerrenderizam na navegação, então o layout não protege a página.
+- **Gestão de acesso:** quem gerencia usuários e perfis só atua sobre acesso igual ou menor que o próprio (`ACESSO_SUPERIOR`). Por isso, testes que agem sobre administradores usam `atorCom(...PERMISSOES)`.
+- **Módulo `acesso`:** login e sessões ficam em `service.ts`, e a gestão de usuários, perfis e auditoria em `gestao.ts`.
 - **Tabelas:** PK `id uuid default gen_random_uuid()`. Cada módulo declara as suas em `schema.ts`, e `drizzle.config.ts` lê `./src/modules/*/schema.ts`.
 - **Testes de integração:** `beforeEach(limparBanco)`. Criam dados com as fábricas de `src/test/fabricas.ts`, que cada fase amplia, e autores com `atorCom(...permissoes)`.
 - **Ajudantes de teste:** `ultimaAuditoria()`, `contarX()`, `forcarX()` e leituras diretas como `obterParcela(id)` ficam em `src/test/ajudantes.ts`, criados conforme os testes pedirem. Nos trechos de teste dos planos, variáveis como `a`, `rec`, `ger` e `hoje` são dados de preparação do próprio teste.

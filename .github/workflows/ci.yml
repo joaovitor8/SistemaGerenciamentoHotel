@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      db_teste:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hotel
+          POSTGRES_PASSWORD: hotel
+          POSTGRES_DB: hotel_teste
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U hotel"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://hotel:hotel@localhost:5433/hotel_teste
+      DATABASE_URL_TESTE: postgres://hotel:hotel@localhost:5433/hotel_teste
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:int
+      - run: npm run build
+      - run: docker build .
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

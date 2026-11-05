@@ -1,0 +1,8 @@
+import { sql } from "drizzle-orm";
+import { expect, it } from "vitest";
+import { db } from "@/db";
+
+it("conecta e executa uma consulta", async () => {
+  const r = await db.execute(sql`select 1 as ok`);
+  expect(r[0].ok).toBe(1);
+});

@@ -1,0 +1,18 @@
+import type { Permissao } from "@/modules/acesso/permissoes";
+
+export type ItemMenu = { rota: string; titulo: string; grupo: string };
+
+const ITENS: (ItemMenu & { permissao: Permissao })[] = [
+  { rota: "/admin/usuarios", titulo: "Usuários", grupo: "Administração", permissao: "usuarios.gerenciar" },
+  { rota: "/admin/perfis", titulo: "Perfis", grupo: "Administração", permissao: "perfis.gerenciar" },
+  { rota: "/admin/hotel", titulo: "Dados do hotel", grupo: "Administração", permissao: "hotel.configurar" },
+  { rota: "/admin/auditoria", titulo: "Auditoria", grupo: "Administração", permissao: "auditoria.ver" },
+];
+
+export function itensDoMenu(permissoes: ReadonlySet<Permissao>): ItemMenu[] {
+  return ITENS.filter((i) => permissoes.has(i.permissao)).map(({ rota, titulo, grupo }) => ({
+    rota,
+    titulo,
+    grupo,
+  }));
+}
