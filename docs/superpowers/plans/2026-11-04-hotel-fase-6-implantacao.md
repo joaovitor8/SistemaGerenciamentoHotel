@@ -32,8 +32,8 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
 ### Tarefa 1: Backup automático
 
 **Files:**
-- Create: `ops/backup/Dockerfile`, `ops/backup/backup.sh`, `ops/backup/restaurar.sh`, `ops/backup/teste-backup.sh`
-- Modify: `docker-compose.prod.yml`, `.env.prod.example`
+- Create: `infra/backup/Dockerfile`, `infra/backup/backup.sh`, `infra/backup/restaurar.sh`, `infra/backup/teste-backup.sh`
+- Modify: `infra/docker-compose.prod.yml`, `infra/.env.prod.example`
 
 **Interfaces:**
 - Produces:
@@ -46,7 +46,7 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
   - com o banco parado, `backup.sh` termina com código diferente de 0, e os arquivos existentes continuam lá;
   - com um `pg_dump` falso que devolve vazio, `backup.sh` falha sem enviar nada;
   - um arquivo remoto com data de 31 dias é removido, e um de 29 dias é mantido.
-- [ ] **Passo 2: Rodar e ver falhar.** `sh ops/backup/teste-backup.sh`. Esperado: FAIL, script ausente.
+- [ ] **Passo 2: Rodar e ver falhar.** `sh infra/backup/teste-backup.sh`. Esperado: FAIL, script ausente.
 - [ ] **Passo 3: Implementar** com `set -eu` e `pipefail`. Validar com `gzip -t` antes de criptografar. Remover os antigos só depois de um envio bem-sucedido. O agendamento é às 03:00, no fuso de Brasília, dentro do contêiner.
 - [ ] **Passo 4: Rodar e ver passar.** Esperado: todas as verificações OK.
 - [ ] **Passo 5: Avisar o usuário** (sugestão: `feat(ops): adiciona backup criptografado`).
@@ -54,7 +54,7 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
 ### Tarefa 2: Restauração testada e seed de homologação
 
 **Files:**
-- Create: `ops/backup/teste-restauracao.sh`, `src/scripts/seed-homologacao.ts`, `docs/operacao/restauracao.md`
+- Create: `infra/backup/teste-restauracao.sh`, `src/lib/db/seed-homologacao.ts`, `docs/operacao/restauracao.md`
 - Modify: `package.json`
 
 **Interfaces:**
@@ -64,7 +64,7 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
   - `npm run conferir:totais -- --de <data> --ate <data>`: imprime contagem de reservas, pagos e saldo, para comparar antes e depois.
 
 - [ ] **Passo 1: Escrever o teste que falha, `teste-restauracao.sh`.** Sobe o Compose local, roda o seed, grava `conferir:totais`, faz backup, destrói o volume do banco, sobe um banco vazio, restaura, sobe a aplicação. Verifica que `conferir:totais` é idêntico, `/api/saude` responde 200, e o login do administrador funciona.
-- [ ] **Passo 2: Rodar e ver falhar.** `sh ops/backup/teste-restauracao.sh`. Esperado: FAIL.
+- [ ] **Passo 2: Rodar e ver falhar.** `sh infra/backup/teste-restauracao.sh`. Esperado: FAIL.
 - [ ] **Passo 3: Implementar** o seed e o conferidor, e escrever `docs/operacao/restauracao.md` com o passo a passo e onde guardar a chave privada, que nunca fica no servidor.
 - [ ] **Passo 4: Rodar e ver passar.** Esperado: totais idênticos.
 - [ ] **Passo 5: Avisar o usuário** (sugestão: `feat(ops): adiciona teste de restauração e seed de homologação`).
@@ -74,15 +74,15 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
 **Requer:** domínio, VPS e armazenamento fornecidos pelo cliente. O usuário configura as contas e os segredos. Quem executa o plano não digita senhas nem chaves reais.
 
 **Files:**
-- Create: `docs/operacao/deploy.md`, `ops/deploy.sh`
+- Create: `docs/operacao/deploy.md`, `infra/deploy.sh`
 
 **Interfaces:**
-- Produces: `ops/deploy.sh`: `git pull`, build, sobe `db`, roda as migrations como passo separado, e só sobe `app` se elas passarem.
+- Produces: `infra/deploy.sh`: `git pull`, build, sobe `db`, roda as migrations como passo separado, e só sobe `app` se elas passarem.
 
 - [ ] **Passo 1: Escrever `deploy.md`:** requisitos da VPS (2 vCPU, 4 GB), firewall com só 22, 80 e 443 abertos, acesso SSH por chave, atualizações automáticas de segurança, instalação do Docker, DNS, preenchimento do `.env`.
-- [ ] **Passo 2: Implementar `ops/deploy.sh`** e configurar `restart: unless-stopped` em todos os serviços do Compose.
-- [ ] **Passo 3: Verificar o caso de falha, localmente.** Rodar `ops/deploy.sh` com uma migration propositalmente inválida. Esperado: código de saída diferente de 0, e `app` não é iniciada. Remover a migration em seguida.
-- [ ] **Passo 4: O usuário prepara a VPS** seguindo `deploy.md`, e roda `ops/deploy.sh` e `npm run instalar`.
+- [ ] **Passo 2: Implementar `infra/deploy.sh`** e configurar `restart: unless-stopped` em todos os serviços do Compose.
+- [ ] **Passo 3: Verificar o caso de falha, localmente.** Rodar `infra/deploy.sh` com uma migration propositalmente inválida. Esperado: código de saída diferente de 0, e `app` não é iniciada. Remover a migration em seguida.
+- [ ] **Passo 4: O usuário prepara a VPS** seguindo `deploy.md`, e roda `infra/deploy.sh` e `npm run instalar`.
 - [ ] **Passo 5: Verificar no servidor.** `curl https://<dominio>/api/saude` responde `{"ok":true}`. Após `sudo reboot`, responde de novo sem intervenção. Em seguida, o backup agendado aparece no destino.
 - [ ] **Passo 6: Testar a restauração** em uma segunda máquina ou banco temporário, com um backup real. Esperado: `conferir:totais` igual.
 - [ ] **Passo 7: Avisar o usuário** (sugestão: `docs(ops): adiciona guia de deploy`).

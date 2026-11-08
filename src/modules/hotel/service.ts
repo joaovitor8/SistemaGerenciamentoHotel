@@ -2,7 +2,7 @@
 // Onde é usado: página e ação em src/app/(painel)/admin/hotel.
 
 import { z } from "zod";
-import { db, type Db } from "@/db";
+import { db, type Db } from "@/lib/db";
 import { validar } from "@/lib/validacao";
 import { exigirPermissao, type Ator } from "@/modules/acesso/service";
 import { hotel } from "./schema";

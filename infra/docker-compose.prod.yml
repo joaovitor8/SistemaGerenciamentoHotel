@@ -1,0 +1,56 @@
+# O que é: os serviços do sistema em produção.
+# Onde é usado: no servidor do cliente.
+
+name: hotel-producao
+
+services:
+  # Banco de dados.
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hotel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: hotel
+    volumes:
+      - dados_banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotel -d hotel"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # O sistema. Atualiza o banco e depois inicia.
+  app:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://hotel:${POSTGRES_PASSWORD}@db:5432/hotel
+      APP_URL: https://${DOMINIO:?defina DOMINIO}
+    command: ["sh", "-c", "node dist-scripts/migrar-cli.cjs && exec node server.js"]
+
+  # Recebe os acessos e cuida do HTTPS.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMINIO: ${DOMINIO}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - dados_caddy:/data
+      - config_caddy:/config
+
+volumes:
+  dados_banco:
+  dados_caddy:
+  config_caddy:

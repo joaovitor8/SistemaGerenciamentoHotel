@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { db, type Db, type Transacao } from "@/db";
+import { db, type Db, type Transacao } from "@/lib/db";
 import { ErroNaoEncontrado, ErroNegocio } from "@/lib/erros";
 import { validar } from "@/lib/validacao";
 import { PERMISSOES, type Permissao } from "./permissoes";

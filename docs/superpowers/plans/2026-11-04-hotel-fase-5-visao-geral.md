@@ -34,7 +34,7 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
 **Files:**
 - Create: `src/lib/limite.ts`, `src/app/r/[token]/page.tsx`, `src/app/q/[codigo]/page.tsx`, `src/app/(painel)/admin/quartos/qrcodes/page.tsx`, `src/modules/qrcode/pagina.ts`
 - Modify: `src/app/(painel)/reservas/[id]/page.tsx`
-- Test: `src/lib/limite.test.ts`, `src/modules/qrcode/pagina.test.ts`, `e2e/qrcode.spec.ts`
+- Test: `testes/unitarios/lib/limite.test.ts`, `testes/unitarios/qrcode/pagina.test.ts`, `testes/navegador/qrcode.spec.ts`
 
 **Interfaces:**
 - Consumes: `resolverLink`, `obterHotel`, `obterQuartoPorCodigo`, `garantirLink`, `revogarLink`, `resumoDaConta`, `qrSvg`, `urlQuarto`.
@@ -77,7 +77,7 @@ test('ficha da reserva mostra e revoga o link', async ({ page }) => {});
 
 **Files:**
 - Create: `src/modules/relatorios/service.ts`, `src/modules/relatorios/csv.ts`, `src/modules/relatorios/rules.ts`
-- Test: `src/modules/relatorios/rules.test.ts`, `src/modules/relatorios/service.int.test.ts`
+- Test: `testes/unitarios/relatorios/rules.test.ts`, `testes/integracao/relatorios/service.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -134,7 +134,7 @@ expect(await relatorioOcupacao(g, { de: '2030-01-01', ate: '2030-01-02' })).toMa
 **Files:**
 - Create: `src/modules/relatorios/dashboard.ts`, `src/app/(painel)/relatorios/*`, `src/app/(painel)/relatorios/[tipo]/csv/route.ts`, `src/ui/kpi.tsx`, `src/ui/barra-status.tsx`
 - Modify: `src/app/(painel)/page.tsx`, `src/ui/menu.ts`
-- Test: `src/modules/relatorios/dashboard.int.test.ts`, `e2e/relatorios.spec.ts`
+- Test: `testes/integracao/relatorios/dashboard.test.ts`, `testes/navegador/relatorios.spec.ts`
 
 **Interfaces:**
 - Produces: `dadosDashboard(ator, hoje?: DataISO): Promise<{ chegadas, saidas, saidasAtrasadas, ocupacaoHoje, quartosPorStatus, limpezasPendentes, receitaDia?, receitaMes?, saldosEmAberto?, parcelasPrevistas? }>`. Os campos financeiros só vêm com `relatorios.financeiros`.
@@ -168,7 +168,7 @@ test('dashboard sem rolagem horizontal em 360 px', async ({ page }) => {});
 **Files:**
 - Create: `src/modules/lgpd/service.ts`, `src/app/(painel)/admin/lgpd/*`
 - Modify: `src/modules/hospedes/service.ts`, `src/modules/hospedagens/service.ts`, `src/modules/reservas/service.ts`, `src/modules/cobranca/comprovantes.ts`, `src/app/(painel)/hospedes/[id]/page.tsx`, `src/ui/menu.ts`
-- Test: `src/modules/lgpd/service.int.test.ts`, `e2e/lgpd.spec.ts`
+- Test: `testes/integracao/lgpd/service.test.ts`, `testes/navegador/lgpd.spec.ts`
 
 **Interfaces:**
 - Consumes: `resumoDaConta`, `obterHotel`, `revogarLink`.

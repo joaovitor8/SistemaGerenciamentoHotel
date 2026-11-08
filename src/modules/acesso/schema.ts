@@ -1,5 +1,5 @@
 // O que é: as tabelas de acesso no banco de dados.
-// Onde é usado: acesso/service.ts, acesso/gestao.ts, src/test e "npm run db:gerar".
+// Onde é usado: acesso/service.ts, acesso/gestao.ts, testes/apoio e "npm run db:gerar".
 
 import { boolean, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 

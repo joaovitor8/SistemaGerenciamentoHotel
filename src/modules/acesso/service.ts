@@ -1,10 +1,10 @@
 // O que é: regras de login, sessão, permissão e auditoria.
 // Onde é usado: sessao-next.ts, gestao.ts, hotel/service.ts, ações de login, senha e saída,
-// src/scripts/instalar.ts e src/test/fabricas.ts.
+// src/modules/acesso/instalar-cli.ts e testes/apoio/fabricas.ts.
 
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
-import { db, type Db } from "@/db";
+import { db, type Db } from "@/lib/db";
 import { ErroNaoEncontrado, ErroNegocio, ErroPermissao, ErroValidacao } from "@/lib/erros";
 import { PERFIS_INICIAIS, PERMISSOES, type Permissao } from "./permissoes";
 import { auditoria, perfilPermissoes, perfis, sessoes, usuarios } from "./schema";

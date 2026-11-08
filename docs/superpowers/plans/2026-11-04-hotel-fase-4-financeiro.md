@@ -35,7 +35,7 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
 
 **Files:**
 - Create: `src/modules/caixa/schema.ts`, `src/modules/caixa/rules.ts`, `src/modules/caixa/service.ts`
-- Test: `src/modules/caixa/rules.test.ts`, `src/modules/caixa/turnos.int.test.ts`
+- Test: `testes/unitarios/caixa/rules.test.ts`, `testes/integracao/caixa/turnos.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -85,7 +85,7 @@ await expect(registrarMovimento(db, { tipo: 'pagamento', valor: 1, autorId: rec.
 **Files:**
 - Create: `src/modules/caixa/despesas.ts`, `src/modules/cobranca/schema.ts`, `src/modules/cobranca/rules.ts`, `src/modules/cobranca/service.ts`
 - Modify: `src/modules/caixa/schema.ts`
-- Test: `src/modules/caixa/despesas.int.test.ts`, `src/modules/cobranca/rules.test.ts`, `src/modules/cobranca/conta.int.test.ts`
+- Test: `testes/integracao/caixa/despesas.test.ts`, `testes/unitarios/cobranca/rules.test.ts`, `testes/integracao/cobranca/conta.test.ts`
 
 **Interfaces:**
 - Consumes: `registrarMovimento`, `obterNoites`.
@@ -136,8 +136,8 @@ await expect(pagarDespesa(fin, { id: d.id, forma: 'pix', doCaixa: false })).reje
 
 **Files:**
 - Create: `src/modules/cobranca/pagamentos.ts`
-- Modify: `src/modules/cobranca/schema.ts`, `src/modules/cobranca/rules.ts`, `src/test/fabricas.ts`
-- Test: `src/modules/cobranca/parcelas.test.ts`, `src/modules/cobranca/pagamentos.int.test.ts`
+- Modify: `src/modules/cobranca/schema.ts`, `src/modules/cobranca/rules.ts`, `testes/apoio/fabricas.ts`
+- Test: `testes/unitarios/cobranca/parcelas.test.ts`, `testes/integracao/cobranca/pagamentos.test.ts`
 
 **Interfaces:**
 - Consumes: `resumoDaConta`, `registrarMovimento`, `turnoAberto`.
@@ -196,7 +196,7 @@ expect((await listarParcelas(fin, { situacao: 'pendente', pagina: 1 })).itens).t
 
 **Files:**
 - Modify: `src/modules/cobranca/pagamentos.ts`, `src/modules/hospedagens/service.ts`
-- Test: `src/modules/cobranca/estornos.int.test.ts`, `src/modules/hospedagens/saldo.int.test.ts`
+- Test: `testes/integracao/cobranca/estornos.test.ts`, `testes/integracao/hospedagens/saldo.test.ts`
 
 **Interfaces:**
 - Produces: `estornarPagamento(ator, { pagamentoId, valor?, motivo, chaveIdempotencia }, tx?): Promise<Pagamento>`. Sem `valor`, estorna todo o restante.
@@ -244,7 +244,7 @@ await expect(fazerCheckout(rec, { hospedagemId: hCredito.id })).rejects.toMatchO
 
 **Files:**
 - Create: `src/modules/qrcode/schema.ts`, `src/modules/qrcode/rules.ts`, `src/modules/qrcode/service.ts`
-- Test: `src/modules/qrcode/rules.test.ts`, `src/modules/qrcode/service.int.test.ts`
+- Test: `testes/unitarios/qrcode/rules.test.ts`, `testes/integracao/qrcode/service.test.ts`
 
 **Interfaces:**
 - Consumes: `encerramentoDaReserva`.
@@ -289,7 +289,7 @@ expect(await qrSvg('https://x/r/abc')).toContain('<svg');
 **Files:**
 - Create: `src/modules/cobranca/comprovantes.ts`, `src/modules/cobranca/comprovante-pdf.tsx`, `src/app/(painel)/comprovantes/[id]/pdf/route.ts`
 - Modify: `src/modules/cobranca/schema.ts`
-- Test: `src/modules/cobranca/comprovante.test.ts`, `src/modules/cobranca/comprovantes.int.test.ts`
+- Test: `testes/unitarios/cobranca/comprovante.test.ts`, `testes/integracao/cobranca/comprovantes.test.ts`
 
 **Interfaces:**
 - Consumes: `garantirLink`, `urlHospede`, `qrDataUrl`, `obterHotel`, `obterConta`.
@@ -335,7 +335,7 @@ expect((await obterComprovante(a.id)).impressoes).toBe(2); // a partir daqui, ma
 **Files:**
 - Create: `src/app/(painel)/financeiro/parcelas/*`, `src/app/(painel)/financeiro/despesas/*`, `src/app/(painel)/financeiro/caixa/*`, `src/app/(painel)/reservas/[id]/conta/*`
 - Modify: `src/app/(painel)/reservas/[id]/page.tsx`, `src/ui/menu.ts`
-- Test: `e2e/financeiro.spec.ts`
+- Test: `testes/navegador/financeiro.spec.ts`
 
 **Interfaces:**
 - Consumes: serviços das Tarefas 1 a 6.

@@ -1,5 +1,5 @@
 // O que é: cria e confere o hash das senhas com Argon2.
-// Onde é usado: acesso/service.ts, acesso/gestao.ts e src/test/fabricas.ts.
+// Onde é usado: acesso/service.ts, acesso/gestao.ts e testes/apoio/fabricas.ts.
 
 import { hash, verify } from "@node-rs/argon2";
 

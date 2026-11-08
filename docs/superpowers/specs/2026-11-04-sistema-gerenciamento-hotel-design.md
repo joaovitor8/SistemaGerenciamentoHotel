@@ -71,9 +71,14 @@ src/
       service.ts  interface pública do módulo
       schema.ts   tabelas do módulo
       rules.ts    regras puras, sem acesso ao banco
-      *.test.ts
-  db/             conexão e migrations
+  lib/            utilitários, conexão e migrations (lib/db)
   ui/             componentes compartilhados
+testes/
+  unitarios/      regras sem banco
+  integracao/     serviços com banco real
+  navegador/      fluxos com Playwright
+  apoio/          fábricas de dados e ajudantes
+infra/            Docker, Compose e configuração do HTTPS
 ```
 
 ### Regras de isolamento

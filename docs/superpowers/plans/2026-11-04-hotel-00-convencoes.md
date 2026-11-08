@@ -33,14 +33,14 @@ Leia este arquivo e a spec antes de executar qualquer plano de fase. As fases ro
 
 | Comando | Efeito |
 |---|---|
-| `docker compose -f docker-compose.dev.yml up -d` | Sobe o PostgreSQL de desenvolvimento (porta 5432) e o de teste (porta 5433) |
+| `docker compose -f infra/docker-compose.dev.yml up -d` | Sobe o PostgreSQL de desenvolvimento (porta 5432) e o de teste (porta 5433) |
 | `npm run dev` | Aplicação em `http://localhost:3000` |
 | `npm run db:gerar` | Gera migration a partir dos `schema.ts` |
 | `npm run db:gerar -- --custom --name=<nome>` | Cria migration SQL vazia para escrever à mão |
 | `npm run db:migrar` | Aplica as migrations |
-| `npm run test:unit` | Vitest, arquivos `*.test.ts`, sem banco |
-| `npm run test:int` | Vitest, arquivos `*.int.test.ts`, com o banco de teste, um arquivo por vez |
-| `npm run test:e2e` | Playwright, arquivos `e2e/*.spec.ts` |
+| `npm run test:unit` | Vitest, pasta `testes/unitarios`, sem banco |
+| `npm run test:int` | Vitest, pasta `testes/integracao`, com o banco de teste, um arquivo por vez |
+| `npm run test:e2e` | Playwright, arquivos `testes/navegador/*.spec.ts` |
 | `npm run lint` e `npm run typecheck` | Devem passar ao fim de toda tarefa |
 
 ## Interfaces compartilhadas
@@ -51,7 +51,7 @@ Todas são criadas na fase 1 e usadas em todas as fases.
 // src/lib/datas.ts
 type DataISO = string; // 'AAAA-MM-DD'
 
-// src/db/index.ts
+// src/lib/db/index.ts
 const db: Database;
 type Db = Database | Transacao; // aceito por qualquer serviço que participe de transação
 
@@ -86,16 +86,16 @@ function obterAtor(): Promise<Ator>; // lê o cookie; sem sessão válida, redir
 ## Padrões de código
 
 - **Serviço:** `async function nome(ator: Ator, entrada: Entrada, tx: Db = db): Promise<Saida>`. A primeira linha chama `exigirPermissao`, a segunda valida `entrada` com Zod e, em erro, lança `ErroValidacao`. Funções internas chamadas por outros módulos dentro de uma transação recebem `tx` como primeiro parâmetro e não checam permissão.
-- **Regras puras:** ficam em `rules.ts`, sem acesso ao banco, e são testadas com `*.test.ts`.
+- **Regras puras:** ficam em `rules.ts`, sem acesso ao banco, e são testadas em `testes/unitarios/<modulo>/`.
 - **Ação de servidor:** `'use server'` em `actions.ts` ao lado da tela. Sempre `executarAcao(async () => servico(await obterAtor(), entrada))`.
 - **Formulário:** sempre `useFormulario(acao, { limparAoSalvar? })` de `src/ui/formulario.ts`, com `<form {...form}>` e `<BotaoEnviar enviando={enviando}>`. Não usar `<form action={...}>` em formulários de dados, porque o React limpa os campos mesmo quando a ação volta com erro.
 - **Ação destrutiva:** usar `<Confirmar>` de `src/ui/confirmar.tsx` dentro do formulário.
 - **Página:** toda página chama `obterAtor()` e, sem permissão, devolve `<AcessoNegado />`. Layouts não rerrenderizam na navegação, então o layout não protege a página.
 - **Gestão de acesso:** quem gerencia usuários e perfis só atua sobre acesso igual ou menor que o próprio (`ACESSO_SUPERIOR`). Por isso, testes que agem sobre administradores usam `atorCom(...PERMISSOES)`.
 - **Módulo `acesso`:** login e sessões ficam em `service.ts`, e a gestão de usuários, perfis e auditoria em `gestao.ts`.
-- **Tabelas:** PK `id uuid default gen_random_uuid()`. Cada módulo declara as suas em `schema.ts`, e `drizzle.config.ts` lê `./src/modules/*/schema.ts`.
-- **Testes de integração:** `beforeEach(limparBanco)`. Criam dados com as fábricas de `src/test/fabricas.ts`, que cada fase amplia, e autores com `atorCom(...permissoes)`.
-- **Ajudantes de teste:** `ultimaAuditoria()`, `contarX()`, `forcarX()` e leituras diretas como `obterParcela(id)` ficam em `src/test/ajudantes.ts`, criados conforme os testes pedirem. Nos trechos de teste dos planos, variáveis como `a`, `rec`, `ger` e `hoje` são dados de preparação do próprio teste.
+- **Tabelas:** PK `id uuid default gen_random_uuid()`. Cada módulo declara as suas em `schema.ts`, e `src/lib/db/drizzle.config.ts` lê `./src/modules/*/schema.ts`.
+- **Testes de integração:** `beforeEach(limparBanco)`. Criam dados com as fábricas de `testes/apoio/fabricas.ts`, que cada fase amplia, e autores com `atorCom(...permissoes)`.
+- **Ajudantes de teste:** `ultimaAuditoria()`, `contarX()`, `forcarX()` e leituras diretas como `obterParcela(id)` ficam em `testes/apoio/ajudantes.ts`, criados conforme os testes pedirem. Nos trechos de teste dos planos, variáveis como `a`, `rec`, `ger` e `hoje` são dados de preparação do próprio teste.
 - **Permissão nos testes:** todo método de serviço com permissão tem um teste que chama com `atorCom()` e espera `ErroPermissao`. Isso vale para todas as tarefas, mesmo sem aparecer na lista de testes.
 
 ## Catálogo de permissões

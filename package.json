@@ -8,13 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:unit": "vitest run --project unit",
-    "test:int": "vitest run --project int",
-    "test:e2e": "playwright test",
-    "db:gerar": "drizzle-kit generate",
-    "db:migrar": "tsx src/db/migrar-cli.ts",
-    "instalar": "tsx src/scripts/instalar.ts",
-    "build:scripts": "esbuild src/db/migrar-cli.ts src/scripts/instalar.ts --bundle --platform=node --format=cjs --external:@node-rs/argon2 --outdir=dist-scripts --out-extension:.js=.cjs"
+    "test:unit": "vitest run --config testes/vitest.config.mts --project unit",
+    "test:int": "vitest run --config testes/vitest.config.mts --project int",
+    "test:e2e": "playwright test --config testes/playwright.config.ts",
+    "db:gerar": "drizzle-kit generate --config=src/lib/db/drizzle.config.ts",
+    "db:migrar": "tsx src/lib/db/migrar-cli.ts",
+    "instalar": "tsx src/modules/acesso/instalar-cli.ts",
+    "build:scripts": "esbuild src/lib/db/migrar-cli.ts src/modules/acesso/instalar-cli.ts --bundle --platform=node --format=cjs --external:@node-rs/argon2 --outdir=dist-scripts --entry-names=[name] --out-extension:.js=.cjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

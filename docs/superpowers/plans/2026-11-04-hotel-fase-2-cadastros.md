@@ -33,8 +33,8 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
 
 **Files:**
 - Create: `src/modules/hospedes/schema.ts`, `src/modules/hospedes/rules.ts`, `src/modules/hospedes/service.ts`
-- Modify: `src/test/fabricas.ts`
-- Test: `src/modules/hospedes/rules.test.ts`, `src/modules/hospedes/service.int.test.ts`
+- Modify: `testes/apoio/fabricas.ts`
+- Test: `testes/unitarios/hospedes/rules.test.ts`, `testes/integracao/hospedes/service.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -83,8 +83,8 @@ expect(await ultimaAuditoria()).toMatchObject({ acao: 'hospede.ver_documento', e
 
 **Files:**
 - Create: `src/modules/quartos/schema.ts`, `src/modules/quartos/rules.ts`, `src/modules/quartos/service.ts`
-- Modify: `src/test/fabricas.ts`
-- Test: `src/modules/quartos/rules.test.ts`, `src/modules/quartos/service.int.test.ts`
+- Modify: `testes/apoio/fabricas.ts`
+- Test: `testes/unitarios/quartos/rules.test.ts`, `testes/integracao/quartos/service.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -129,7 +129,7 @@ expect((await obterQuarto(db, q.id)).situacao).toBe('livre');
 
 **Files:**
 - Create: `src/modules/tarifas/schema.ts`, `src/modules/tarifas/rules.ts`, `src/modules/tarifas/service.ts`, migration customizada de exclusão
-- Test: `src/modules/tarifas/rules.test.ts`, `src/modules/tarifas/service.int.test.ts`
+- Test: `testes/unitarios/tarifas/rules.test.ts`, `testes/integracao/tarifas/service.test.ts`
 
 **Interfaces:**
 - Consumes: `listarCategorias`, `novaCategoria`.
@@ -177,8 +177,8 @@ await expect(salvarTemporada(a, { nome: 'E', inicio: '2027-05-05', fim: '2027-05
 
 **Files:**
 - Create: `src/app/(painel)/hospedes/*`, `src/app/(painel)/admin/categorias/*`, `src/app/(painel)/admin/quartos/*`, `src/app/(painel)/admin/tarifas/*`
-- Modify: `src/ui/menu.ts`, `e2e/ajuda.ts`
-- Test: `e2e/cadastros.spec.ts`
+- Modify: `src/ui/menu.ts`, `testes/navegador/ajuda.ts`
+- Test: `testes/navegador/cadastros.spec.ts`
 
 **Interfaces:**
 - Consumes: serviços das Tarefas 1 a 3, `executarAcao`, `<CampoForm>`, `<AvisoResultado>`.

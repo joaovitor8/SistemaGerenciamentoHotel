@@ -2,7 +2,7 @@
 // Onde é usado: verificação manual, como depois de um deploy.
 
 import { sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 

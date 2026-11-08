@@ -33,7 +33,7 @@ Valem as de `2026-11-04-hotel-00-convencoes.md`.
 
 **Files:**
 - Create: `src/modules/reservas/schema.ts`, `src/modules/reservas/alocacoes.ts`, migration customizada de exclusão
-- Test: `src/modules/reservas/alocacoes.int.test.ts`
+- Test: `testes/integracao/reservas/alocacoes.test.ts`
 
 **Interfaces:**
 - Consumes: `novoQuarto`.
@@ -76,8 +76,8 @@ await expect(alocar(db, /* mesmo período */)).resolves.toBeDefined();
 
 **Files:**
 - Create: `src/modules/reservas/rules.ts`, `src/modules/reservas/service.ts`
-- Modify: `src/modules/reservas/schema.ts`, `src/test/fabricas.ts`
-- Test: `src/modules/reservas/rules.test.ts`, `src/modules/reservas/service.int.test.ts`
+- Modify: `src/modules/reservas/schema.ts`, `testes/apoio/fabricas.ts`
+- Test: `testes/unitarios/reservas/rules.test.ts`, `testes/integracao/reservas/service.test.ts`
 
 **Interfaces:**
 - Consumes: `calcularNoites`, `obterQuarto`, `alocar`, `hojeBrasil`.
@@ -131,7 +131,7 @@ expect(m.quartos.find((l) => l.quartoId === quartoId)!.blocos[0]).toMatchObject(
 
 **Files:**
 - Modify: `src/modules/reservas/service.ts`, `src/modules/quartos/service.ts`, `src/app/(painel)/admin/quartos/actions.ts`
-- Test: `src/modules/reservas/alteracoes.int.test.ts`
+- Test: `testes/integracao/reservas/alteracoes.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -187,7 +187,7 @@ await expect(criarBloqueio(g, { quartoId, inicio: dia1, fim: dia2, motivo: 'pint
 
 **Files:**
 - Create: `src/modules/hospedagens/schema.ts`, `src/modules/hospedagens/service.ts`
-- Test: `src/modules/hospedagens/checkin.int.test.ts`
+- Test: `testes/integracao/hospedagens/checkin.test.ts`
 
 **Interfaces:**
 - Consumes: `hospedeTemDocumento`, `obterQuarto`, `criarReserva`, `marcarEmHospedagem`.
@@ -230,7 +230,7 @@ expect((await obterReserva(ator, w.reservaId)).situacao).toBe('em_hospedagem');
 
 **Files:**
 - Modify: `src/modules/hospedagens/service.ts`
-- Test: `src/modules/hospedagens/checkout.int.test.ts`
+- Test: `testes/integracao/hospedagens/checkout.test.ts`
 
 **Interfaces:**
 - Consumes: `marcarConcluida`, `encurtarEstadia`, `marcarEmLimpeza`, `statusDoQuarto`.
@@ -277,7 +277,7 @@ expect(p.find((x) => x.quartoId === atrasada.quartoId)!.status).toBe('ocupado');
 **Files:**
 - Create: `src/app/(painel)/mapa/*`, `src/app/(painel)/quartos/*`, `src/app/(painel)/reservas/*`, `src/app/(painel)/hospedagens/*`
 - Modify: `src/ui/menu.ts`
-- Test: `e2e/operacao.spec.ts`
+- Test: `testes/navegador/operacao.spec.ts`
 
 **Interfaces:**
 - Consumes: serviços das Tarefas 1 a 5.
