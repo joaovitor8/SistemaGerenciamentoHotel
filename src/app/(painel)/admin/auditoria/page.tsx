@@ -2,6 +2,7 @@
 // Onde é usado: rota /admin/auditoria.
 
 import Link from "next/link";
+import { lerPagina } from "@/lib/campos";
 import { formatarDataHora } from "@/lib/datas";
 import { listarAuditoria } from "@/modules/acesso/gestao";
 import { obterAtor } from "@/modules/acesso/sessao-next";
@@ -19,7 +20,7 @@ export default async function PaginaAuditoria({
 }) {
   const ator = await obterAtor();
   if (!ator.permissoes.has("auditoria.ver")) return <AcessoNegado />;
-  const pagina = Math.max(1, Number((await searchParams).pagina) || 1);
+  const pagina = lerPagina((await searchParams).pagina);
   const { itens, total } = await listarAuditoria(ator, { pagina });
   return (
     <>

@@ -22,6 +22,10 @@ body {
   background: var(--color-papel);
   color: var(--color-tinta);
   font-family: var(--font-sans);
+}
+
+/* Números alinhados só nas tabelas. No texto corrido, a fonte espaçaria a pontuação. */
+table {
   font-variant-numeric: tabular-nums;
 }
 

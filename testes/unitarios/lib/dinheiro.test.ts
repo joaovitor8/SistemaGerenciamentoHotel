@@ -29,3 +29,11 @@ describe("formatarBRL", () => {
     expect(formatarBRL(0).replace(/\s/g, " ")).toBe("R$ 0,00");
   });
 });
+
+describe("parseBRL com nome do campo", () => {
+  it("indica o campo no erro de validação", () => {
+    expect(() => parseBRL("abc", "valorBase")).toThrow(
+      expect.objectContaining({ campos: { valorBase: "Valor inválido" } }),
+    );
+  });
+});

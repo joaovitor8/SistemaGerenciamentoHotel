@@ -18,6 +18,11 @@ export function exigirPermissao(ator: Ator, permissao: Permissao): void {
   if (!ator.permissoes.has(permissao)) throw new ErroPermissao();
 }
 
+// Lança ErroPermissao se a pessoa não tiver nenhuma das permissões.
+export function exigirAlgumaPermissao(ator: Ator, permissoes: readonly Permissao[]): void {
+  if (!permissoes.some((p) => ator.permissoes.has(p))) throw new ErroPermissao();
+}
+
 // Grava uma ação sensível no histórico.
 export async function registrarAuditoria(
   tx: Db,

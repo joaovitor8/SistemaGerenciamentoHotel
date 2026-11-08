@@ -8,6 +8,8 @@ import type { Permissao } from "@/modules/acesso/permissoes";
 import { perfis, usuarios } from "@/modules/acesso/schema";
 import { gerarHashSenha } from "@/modules/acesso/senha";
 import { garantirPerfisIniciais, type Ator } from "@/modules/acesso/service";
+import { criarHospede, type DadosHospede } from "@/modules/hospedes/service";
+import { salvarCategoria, salvarQuarto } from "@/modules/quartos/service";
 
 // Cria um usuário fictício com as permissões informadas.
 export function atorCom(...permissoes: Permissao[]): Ator {
@@ -25,4 +27,48 @@ export async function novoUsuario(perfil = "Recepção") {
     .values({ nome: `Usuário ${perfil}`, email, senhaHash: await gerarHashSenha(senha), perfilId: p.id })
     .returning({ id: usuarios.id });
   return { id: u.id, email, senha };
+}
+
+// Grava um hóspede no banco de teste.
+export async function novoHospede(campos: Partial<DadosHospede> = {}) {
+  return criarHospede(atorCom("hospedes.editar"), {
+    nome: "Hóspede Teste",
+    nacionalidade: "BR",
+    ...campos,
+  });
+}
+
+// Grava uma categoria de quarto no banco de teste.
+export async function novaCategoria(
+  campos: Partial<{ nome: string; capacidade: number; valorBase: number }> = {},
+) {
+  const dados = {
+    nome: `Categoria ${randomUUID().slice(0, 6)}`,
+    capacidade: 2,
+    valorBase: 30000,
+    ...campos,
+  };
+  const { id } = await salvarCategoria(atorCom("quartos.configurar"), dados);
+  return { id, ...dados };
+}
+
+// Grava um quarto no banco de teste. Cria uma categoria se nenhuma for informada.
+export async function novoQuarto(campos: Partial<{ numero: string; categoriaId: string }> = {}) {
+  const categoriaId = campos.categoriaId ?? (await novaCategoria()).id;
+  const numero = campos.numero ?? randomUUID().slice(0, 6);
+  const { id, codigoQr } = await salvarQuarto(atorCom("quartos.configurar"), { numero, categoriaId });
+  return { id, codigoQr, numero, categoriaId };
+}
+
+// Gera um CPF válido e aleatório, para cadastros sem conflito entre testes.
+export function cpfValido(): string {
+  const base = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  if (new Set(base).size === 1) base[0] = (base[0] + 1) % 10;
+  const digito = (numeros: number[]) => {
+    const soma = numeros.reduce((s, n, i) => s + n * (numeros.length + 1 - i), 0);
+    const resto = (soma * 10) % 11;
+    return resto === 10 ? 0 : resto;
+  };
+  const d1 = digito(base);
+  return [...base, d1, digito([...base, d1])].join("");
 }

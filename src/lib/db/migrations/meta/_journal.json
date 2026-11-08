@@ -15,6 +15,41 @@
       "when": 1793834458363,
       "tag": "0001_left_revanche",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794165418609,
+      "tag": "0002_nice_rachel_grey",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794165419756,
+      "tag": "0003_unaccent",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794165553256,
+      "tag": "0004_funny_deathbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794165620644,
+      "tag": "0005_polite_slayback",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794165621813,
+      "tag": "0006_temporadas_sem_sobreposicao",
+      "breakpoints": true
     }
   ]
 }

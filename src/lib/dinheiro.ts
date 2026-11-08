@@ -1,5 +1,5 @@
 // O que é: converte valores entre o formato em reais e centavos inteiros.
-// Onde é usado: ainda sem uso nas telas. Entra com as tarifas (fase 2).
+// Onde é usado: src/lib/campos.ts e as telas de categorias e tarifas.
 
 import { ErroValidacao } from "./erros";
 
@@ -8,7 +8,8 @@ const SEM_MILHAR = /^\d+(,\d{1,2})?$/;
 const PONTO_DECIMAL = /^\d+\.\d{1,2}$/;
 
 // Converte um texto como "R$ 1.234,56" em centavos (123456).
-export function parseBRL(texto: string): number {
+// O nome do campo vai no erro, para a tela marcar o campo certo.
+export function parseBRL(texto: string, campo = "valor"): number {
   const limpo = texto.replace(/R\$/gi, "").replace(/\s/g, "");
   const negativo = limpo.startsWith("-");
   const numero = negativo ? limpo.slice(1) : limpo;
@@ -17,7 +18,7 @@ export function parseBRL(texto: string): number {
   if (COM_MILHAR.test(numero)) normalizado = numero.replace(/\./g, "").replace(",", ".");
   else if (SEM_MILHAR.test(numero)) normalizado = numero.replace(",", ".");
   else if (PONTO_DECIMAL.test(numero)) normalizado = numero;
-  else throw new ErroValidacao({ valor: "Valor inválido" });
+  else throw new ErroValidacao({ [campo]: "Valor inválido" });
 
   const [inteiro, decimal = ""] = normalizado.split(".");
   const centavos = Number(inteiro) * 100 + Number(decimal.padEnd(2, "0"));
