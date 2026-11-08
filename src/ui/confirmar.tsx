@@ -14,18 +14,20 @@ export function Confirmar({
   descricao,
   formulario,
   enviando,
+  variante = "perigo",
 }: {
   rotulo: string;
   titulo: string;
   descricao: string;
   formulario: RefObject<HTMLFormElement | null>;
   enviando?: boolean;
+  variante?: "primario" | "perigo";
 }) {
   const [aberto, setAberto] = useState(false);
   return (
     <Dialog.Root open={aberto} onOpenChange={setAberto}>
       <Dialog.Trigger asChild>
-        <Botao variante="perigo" disabled={enviando}>
+        <Botao variante={variante} disabled={enviando}>
           {rotulo}
         </Botao>
       </Dialog.Trigger>
@@ -39,7 +41,7 @@ export function Confirmar({
               <Botao variante="secundario">Cancelar</Botao>
             </Dialog.Close>
             <Botao
-              variante="perigo"
+              variante={variante}
               onClick={() => {
                 setAberto(false);
                 formulario.current?.requestSubmit();

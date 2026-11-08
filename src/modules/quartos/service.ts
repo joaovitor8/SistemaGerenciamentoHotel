@@ -129,6 +129,7 @@ export async function listarQuartos(ator: Ator, tx: Db = db) {
       categoriaId: quartos.categoriaId,
       categoria: categorias.nome,
       capacidade: categorias.capacidade,
+      categoriaAtiva: categorias.ativa,
       situacao: quartos.situacao,
       codigoQr: quartos.codigoQr,
       ativo: quartos.ativo,

@@ -92,6 +92,7 @@ function obterAtor(): Promise<Ator>; // lê o cookie; sem sessão válida, redir
 - **Ação destrutiva:** usar `<Confirmar>` de `src/ui/confirmar.tsx` dentro do formulário.
 - **Página:** toda página chama `obterAtor()` e, sem permissão, devolve `<AcessoNegado />`. Layouts não rerrenderizam na navegação, então o layout não protege a página.
 - **Gestão de acesso:** quem gerencia usuários e perfis só atua sobre acesso igual ou menor que o próprio (`ACESSO_SUPERIOR`). Por isso, testes que agem sobre administradores usam `atorCom(...PERMISSOES)`.
+- **Leitura entre módulos:** consultas de tela e listas podem ler tabelas de outros módulos com joins, só para mostrar dados. Toda escrita passa pelo serviço do módulo dono. Os `schema.ts` podem importar tabelas de outros módulos para chaves estrangeiras.
 - **Módulo `acesso`:** login e sessões ficam em `service.ts`, e a gestão de usuários, perfis e auditoria em `gestao.ts`.
 - **Tabelas:** PK `id uuid default gen_random_uuid()`. Cada módulo declara as suas em `schema.ts`, e `src/lib/db/drizzle.config.ts` lê `./src/modules/*/schema.ts`.
 - **Testes de integração:** `beforeEach(limparBanco)`. Criam dados com as fábricas de `testes/apoio/fabricas.ts`, que cada fase amplia, e autores com `atorCom(...permissoes)`.

@@ -15,6 +15,11 @@
   --color-latao: #a67a1f;
   --color-perigo: #a8322a;
   --color-sucesso: #2b6b4f;
+  --color-ocupado: #1f4f4a;
+  --color-reservado: #2c5a85;
+  --color-limpeza: #a67a1f;
+  --color-manutencao: #a8322a;
+  --color-disponivel: #2b6b4f;
   --font-sans: var(--font-schibsted), system-ui, sans-serif;
 }
 

@@ -2,7 +2,7 @@
 // Onde é usado: "npm run test:unit".
 
 import { describe, expect, it } from "vitest";
-import { adicionarDias, formatarData, formatarDataHora, hojeBrasil, noitesEntre } from "@/lib/datas";
+import { adicionarDias, ehDataValida, formatarData, formatarDataHora, hojeBrasil, noitesEntre } from "@/lib/datas";
 
 describe("datas", () => {
   it("hoje usa o fuso de Brasília", () => {
@@ -28,5 +28,15 @@ describe("datas", () => {
 describe("formatarDataHora", () => {
   it("mostra o horário de Brasília", () => {
     expect(formatarDataHora(new Date("2026-11-05T02:30:00Z"))).toBe("04/11/2026, 23:30");
+  });
+});
+
+describe("ehDataValida", () => {
+  it("aceita datas que existem no calendário", () => {
+    expect(ehDataValida("2028-02-29")).toBe(true);
+    expect(ehDataValida("2027-02-29")).toBe(false);
+    expect(ehDataValida("2027-02-30")).toBe(false);
+    expect(ehDataValida("2027-13-01")).toBe(false);
+    expect(ehDataValida("01/02/2027")).toBe(false);
   });
 });

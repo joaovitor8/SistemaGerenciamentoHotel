@@ -228,3 +228,8 @@ export async function hospedeTemDocumento(tx: Db, id: string): Promise<boolean> 
   const linha = await linhaDoHospede(tx, id);
   return Boolean(linha.cpf || linha.passaporte);
 }
+
+// Devolve o nome do hóspede, ou lança ErroNaoEncontrado. Usado ao criar reservas.
+export async function obterNomeHospede(tx: Db, id: string): Promise<string> {
+  return (await linhaDoHospede(tx, id)).nome;
+}

@@ -47,3 +47,10 @@ export function formatarDataHora(d: Date): string {
     timeStyle: "short",
   }).format(d);
 }
+
+// Diz se o texto é uma data AAAA-MM-DD que existe no calendário (recusa 30/02, por exemplo).
+export function ehDataValida(texto: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
+  const data = new Date(`${texto}T00:00:00Z`);
+  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === texto;
+}

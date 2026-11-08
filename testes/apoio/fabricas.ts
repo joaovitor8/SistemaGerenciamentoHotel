@@ -10,6 +10,8 @@ import { gerarHashSenha } from "@/modules/acesso/senha";
 import { garantirPerfisIniciais, type Ator } from "@/modules/acesso/service";
 import { criarHospede, type DadosHospede } from "@/modules/hospedes/service";
 import { salvarCategoria, salvarQuarto } from "@/modules/quartos/service";
+import { criarReserva } from "@/modules/reservas/service";
+import { adicionarDias, hojeBrasil } from "@/lib/datas";
 
 // Cria um usuário fictício com as permissões informadas.
 export function atorCom(...permissoes: Permissao[]): Ator {
@@ -71,4 +73,30 @@ export function cpfValido(): string {
   };
   const d1 = digito(base);
   return [...base, d1, digito([...base, d1])].join("");
+}
+
+// Grava uma reserva pendente para amanhã, com titular que tem CPF e quarto novos.
+export async function novaReserva(
+  campos: {
+    titular?: Partial<DadosHospede>;
+    titularId?: string;
+    quartoId?: string;
+    entrada?: string;
+    saida?: string;
+    numeroHospedes?: number;
+    situacao?: "pendente" | "confirmada";
+  } = {},
+) {
+  const hoje = hojeBrasil();
+  const entrada = campos.entrada ?? adicionarDias(hoje, 1);
+  const titularId = campos.titularId ?? (await novoHospede({ cpf: cpfValido(), ...campos.titular })).id;
+  const quartoId = campos.quartoId ?? (await novoQuarto()).id;
+  return criarReserva(atorCom("reservas.criar"), {
+    titularId,
+    quartoId,
+    entrada,
+    saida: campos.saida ?? adicionarDias(entrada, 1),
+    numeroHospedes: campos.numeroHospedes ?? 1,
+    situacao: campos.situacao ?? "pendente",
+  });
 }

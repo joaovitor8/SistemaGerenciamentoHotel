@@ -4,6 +4,7 @@
 import { count, desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { auditoria, perfis, usuarios } from "@/modules/acesso/schema";
+import { reservas } from "@/modules/reservas/schema";
 
 // Conta os perfis gravados.
 export async function contarPerfis(): Promise<number> {
@@ -21,4 +22,10 @@ export async function contarUsuarios(): Promise<number> {
 export async function ultimaAuditoria() {
   const [r] = await db.select().from(auditoria).orderBy(desc(auditoria.criadoEm)).limit(1);
   return r;
+}
+
+// Conta as reservas gravadas.
+export async function contarReservas(): Promise<number> {
+  const [r] = await db.select({ n: count() }).from(reservas);
+  return r.n;
 }
