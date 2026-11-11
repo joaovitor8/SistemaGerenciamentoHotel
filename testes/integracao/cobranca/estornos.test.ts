@@ -83,4 +83,14 @@ describe("estornarPagamento", () => {
       estornarPagamento(atorCom(), { pagamentoId: p.id, motivo: "x", chaveIdempotencia: "estorno-11" }),
     ).rejects.toBeInstanceOf(ErroPermissao);
   });
+
+  it("crédito à vista aceita estorno parcial", async () => {
+    const cred = await novoPagamento({ forma: "cartao_credito", valor: 10000, parcelas: 1 });
+    const estorno = await estornarPagamento(ger, { pagamentoId: cred.id, valor: 2500, motivo: "x", chaveIdempotencia: "estorno-avista" });
+    expect(estorno.valor).toBe(-2500);
+    const [parcela] = await db.select().from(parcelas).where(eq(parcelas.pagamentoId, cred.id));
+    expect(parcela).toMatchObject({ situacao: "pendente", bruto: 7500 });
+    await estornarPagamento(ger, { pagamentoId: cred.id, motivo: "x", chaveIdempotencia: "estorno-avista-2" });
+    expect((await db.select().from(parcelas).where(eq(parcelas.pagamentoId, cred.id)))[0].situacao).toBe("cancelada");
+  });
 });

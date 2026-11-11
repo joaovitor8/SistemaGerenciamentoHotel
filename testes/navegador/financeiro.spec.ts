@@ -78,6 +78,19 @@ test("duplo clique em Registrar pagamento lança uma vez", async ({ page }) => {
   await expect(conta.getByRole("cell", { name: /^PIX/ })).toHaveCount(1);
 });
 
+test("duplo clique em Lançar extra lança uma vez", async ({ page }) => {
+  const r = await hospedadoDe300();
+  await entrarComo(page, "Recepção");
+  await page.goto(`/reservas/${r.id}`);
+  const conta = page.getByRole("region", { name: "Conta" });
+  await conta.getByLabel("Descrição do extra").fill("Frigobar");
+  await conta.getByLabel("Valor do extra").fill("15,00");
+  await conta.getByRole("button", { name: "Lançar extra" }).dblclick();
+  await expect(conta.getByRole("cell", { name: "Frigobar" })).toHaveCount(1);
+  await page.reload();
+  await expect(conta.getByRole("cell", { name: "Frigobar" })).toHaveCount(1);
+});
+
 test("calcula o troco em dinheiro e registra só o valor da conta", async ({ page }) => {
   await garantirCaixaAberto();
   const r = await hospedadoDe300();

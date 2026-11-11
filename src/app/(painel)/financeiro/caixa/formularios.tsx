@@ -18,7 +18,7 @@ export function AbrirCaixa() {
       <div className="w-full">
         <AvisoResultado resultado={r} />
       </div>
-      <CampoForm rotulo="Valor inicial" name="valorInicial" inputMode="decimal" placeholder="R$ 0,00" erro={erroDoCampo(r, "valorInicial")} />
+      <CampoForm rotulo="Valor inicial" name="valorInicial" inputMode="decimal" placeholder="R$ 0,00" erro={erroDoCampo(r, "valorInicial")} required />
       <BotaoEnviar enviando={enviando}>Abrir caixa</BotaoEnviar>
     </form>
   );

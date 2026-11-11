@@ -90,7 +90,7 @@ export async function SecaoConta({ ator, reservaId }: { ator: Ator; reservaId: s
                         reservaId={reservaId}
                         pagamentoId={p.id}
                         restante={disponivel}
-                        somenteTotal={p.forma === "cartao_credito"}
+                        somenteTotal={p.forma === "cartao_credito" && (p.parcelas ?? 1) > 1}
                         chave={randomUUID()}
                       />
                     )}

@@ -11,11 +11,11 @@ import { mascararDocumento } from "@/modules/hospedes/rules";
 import { obterHotel } from "@/modules/hotel/service";
 import { garantirLink, qrDataUrl, urlHospede } from "@/modules/qrcode/service";
 import { quartos } from "@/modules/quartos/schema";
-import { obterNoites, obterReservaInterna } from "@/modules/reservas/service";
+import { obterReservaInterna, travarReserva } from "@/modules/reservas/service";
 import { renderizarComprovantePdf } from "./comprovante-pdf";
 import { montarConteudo, type DadosComprovante } from "./conteudo-comprovante";
 import { comprovantes, contadores, contaLancamentos, pagamentos } from "./schema";
-import { resumoDaConta } from "./service";
+import { noitesDaConta, resumoDaConta } from "./service";
 
 export type Comprovante = typeof comprovantes.$inferSelect;
 
@@ -37,6 +37,8 @@ export async function emitirComprovante(
 ): Promise<Comprovante> {
   exigirPermissao(ator, "comprovantes.emitir");
   return tx.transaction(async (t) => {
+    // Trava para a lista de pagamentos e o resumo saírem do mesmo momento da conta.
+    await travarReserva(t, entrada.reservaId);
     const reserva = await obterReservaInterna(t, entrada.reservaId);
     let selecionados = await t
       .select()
@@ -59,7 +61,7 @@ export async function emitirComprovante(
       hotel: { nome: hotel.nome, documento: hotel.documento, endereco: hotel.endereco, telefone: hotel.telefone },
       hospede: { nome: hospede.nome, documento: documento && mascararDocumento(documento) },
       reserva: { quarto: quarto.numero, entrada: reserva.entrada, saida: reserva.saida },
-      noites: entrada.tipo === "extrato_fechamento" ? await obterNoites(t, reserva.id) : [],
+      noites: entrada.tipo === "extrato_fechamento" ? await noitesDaConta(t, reserva.id) : [],
       lancamentos:
         entrada.tipo === "extrato_fechamento"
           ? (await t.select().from(contaLancamentos).where(eq(contaLancamentos.reservaId, reserva.id))).map(

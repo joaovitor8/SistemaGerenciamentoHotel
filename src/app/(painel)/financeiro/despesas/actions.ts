@@ -7,14 +7,14 @@ import { revalidatePath } from "next/cache";
 import { lerTexto, lerValor } from "@/lib/campos";
 import { executarAcao, type ResultadoAcao } from "@/lib/acao";
 import { obterAtor } from "@/modules/acesso/sessao-next";
-import { criarDespesa, FORMAS_DESPESA, pagarDespesa, salvarCategoriaDespesa } from "@/modules/caixa/despesas";
+import { criarDespesa, pagarDespesa, salvarCategoriaDespesa, type FormaDespesa } from "@/modules/caixa/despesas";
 
 type Resultado = ResultadoAcao<void>;
 const ROTA = "/financeiro/despesas";
 
-// Lê a forma de pagamento do formulário, se for uma das conhecidas.
+// Repassa a forma escolhida; o serviço rejeita uma forma desconhecida.
 function lerForma(d: FormData) {
-  return FORMAS_DESPESA.find((f) => f === lerTexto(d, "forma"));
+  return lerTexto(d, "forma") as FormaDespesa;
 }
 
 // Cria uma categoria de despesa.
@@ -48,7 +48,7 @@ export async function pagarDespesaAcao(_e: Resultado | null, d: FormData): Promi
   return executarAcao(async () => {
     await pagarDespesa(await obterAtor(), {
       id: lerTexto(d, "id"),
-      forma: lerForma(d) ?? "pix",
+      forma: lerForma(d),
       doCaixa: d.get("doCaixa") === "on",
     });
     revalidatePath(ROTA);

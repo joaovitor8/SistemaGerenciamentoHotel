@@ -44,6 +44,11 @@ describe("registrarPagamento", () => {
     await expect(
       registrarPagamento(rec, { ...base, forma: "cartao_credito", valor: 2, parcelas: 3 }),
     ).rejects.toBeInstanceOf(ErroValidacao);
+    // Valor estranho vindo do formulário é recusado, não trocado por um padrão.
+    await expect(registrarPagamento(rec, { ...base, valor: 1000, forma: "boleto" as "pix" })).rejects.toBeInstanceOf(ErroValidacao);
+    await expect(
+      registrarPagamento(rec, { ...base, valor: 1000, forma: "cartao_credito", parcelas: Number.NaN }),
+    ).rejects.toBeInstanceOf(ErroValidacao);
   });
 
   it("dois atendentes ao mesmo tempo não passam do saldo", async () => {

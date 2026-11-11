@@ -7,7 +7,8 @@ import { ErroPermissao, ErroValidacao } from "@/lib/erros";
 import { concederDesconto, lancarExtra, obterConta, resumoDaConta } from "@/modules/cobranca/service";
 import { ultimaAuditoria } from "@testes/apoio/ajudantes";
 import { limparBanco } from "@testes/apoio/db";
-import { atorCom, novaCategoria, novaReserva, novoQuarto } from "@testes/apoio/fabricas";
+import { cancelarReserva } from "@/modules/reservas/service";
+import { atorCom, novaCategoria, novaReserva, novoPagamento, novoQuarto } from "@testes/apoio/fabricas";
 
 const rec = atorCom("contas.ver", "contas.lancar_extra");
 const ger = atorCom("contas.ver", "contas.conceder_desconto");
@@ -58,5 +59,13 @@ describe("conta", () => {
       ErroPermissao,
     );
     await expect(obterConta(atorCom(), r.id)).rejects.toBeInstanceOf(ErroPermissao);
+  });
+
+  it("reserva cancelada não cobra diárias: fica a multa menos o que foi pago", async () => {
+    const r = await reservaDe30000();
+    await novoPagamento({ reservaId: r.id, valor: 10000 });
+    await cancelarReserva(atorCom("reservas.cancelar"), { reservaId: r.id, motivo: "Desistiu" });
+    await lancarExtra(rec, { reservaId: r.id, descricao: "Multa de cancelamento", valor: 5000 });
+    expect(await resumoDaConta(db, r.id)).toMatchObject({ noites: 0, total: 5000, pago: 10000, saldo: -5000 });
   });
 });

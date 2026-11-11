@@ -8,7 +8,7 @@ import { lerNumero, lerTexto, lerValor } from "@/lib/campos";
 import { executarAcao, type ResultadoAcao } from "@/lib/acao";
 import { obterAtor } from "@/modules/acesso/sessao-next";
 import { emitirComprovante } from "@/modules/cobranca/comprovantes";
-import { estornarPagamento, FORMAS_PAGAMENTO, registrarPagamento } from "@/modules/cobranca/pagamentos";
+import { estornarPagamento, registrarPagamento, type FormaPagamento } from "@/modules/cobranca/pagamentos";
 import { concederDesconto, lancarExtra } from "@/modules/cobranca/service";
 
 type Resultado = ResultadoAcao<void>;
@@ -49,14 +49,15 @@ export async function descontoAcao(_e: Resultado | null, d: FormData): Promise<R
 export async function pagamentoAcao(_e: Resultado | null, d: FormData): Promise<Resultado> {
   return executarAcao(async () => {
     const reservaId = lerTexto(d, "reservaId");
-    const forma = FORMAS_PAGAMENTO.find((f) => f === lerTexto(d, "forma")) ?? "pix";
+    // O serviço valida a forma e as parcelas; aqui só repassamos o que veio.
+    const forma = lerTexto(d, "forma") as FormaPagamento;
     const credito = forma === "cartao_credito";
     await registrarPagamento(await obterAtor(), {
       reservaId,
       forma,
       valor: lerValor(d, "valor") ?? Number.NaN,
       autorizacao: lerTexto(d, "autorizacao"),
-      parcelas: credito ? lerNumero(d, "parcelas") || 1 : undefined,
+      parcelas: credito ? lerNumero(d, "parcelas") : undefined,
       taxaBp: credito ? (lerValor(d, "taxa") ?? undefined) : undefined,
       chaveIdempotencia: lerTexto(d, "chave"),
     });

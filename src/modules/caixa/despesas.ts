@@ -14,7 +14,7 @@ import { registrarMovimento } from "./service";
 
 export const DESPESAS_POR_PAGINA = 50;
 export const FORMAS_DESPESA = ["dinheiro", "pix", "cartao_debito", "cartao_credito", "boleto", "transferencia"] as const;
-type FormaDespesa = (typeof FORMAS_DESPESA)[number];
+export type FormaDespesa = (typeof FORMAS_DESPESA)[number];
 
 // Diz se o erro do banco foi de valor repetido.
 function ehUnicidade(erro: unknown): boolean {

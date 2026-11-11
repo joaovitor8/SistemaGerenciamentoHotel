@@ -15,7 +15,7 @@ const ROTA = "/financeiro/caixa";
 // Abre o turno com o valor inicial da gaveta.
 export async function abrirCaixaAcao(_e: Resultado | null, d: FormData): Promise<Resultado> {
   return executarAcao(async () => {
-    await abrirTurno(await obterAtor(), { valorInicial: lerValor(d, "valorInicial") ?? 0 });
+    await abrirTurno(await obterAtor(), { valorInicial: lerValor(d, "valorInicial") ?? Number.NaN });
     revalidatePath(ROTA);
   });
 }

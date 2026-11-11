@@ -22,10 +22,16 @@ const lancamento = z.object({
     .max(VALOR_MAXIMO, "Informe um valor até R$ 1.000.000,00."),
 });
 
+// Noites cobradas. Reserva cancelada ou sem comparecimento não cobra diárias: a multa entra como extra.
+export async function noitesDaConta(tx: Db, reservaId: string) {
+  const { situacao } = await obterReservaInterna(tx, reservaId);
+  return situacao === "cancelada" || situacao === "nao_compareceu" ? [] : obterNoites(tx, reservaId);
+}
+
 // Calcula total, pago e saldo da reserva a partir das noites, lançamentos e pagamentos.
 export async function resumoDaConta(tx: Db, reservaId: string): Promise<ResumoConta> {
   const [noites, lancamentos, recebidos] = await Promise.all([
-    obterNoites(tx, reservaId),
+    noitesDaConta(tx, reservaId),
     tx.select().from(contaLancamentos).where(eq(contaLancamentos.reservaId, reservaId)),
     tx.select({ valor: pagamentos.valor }).from(pagamentos).where(eq(pagamentos.reservaId, reservaId)),
   ]);

@@ -50,7 +50,7 @@ export async function registrarPagamento(
           .min(1, "Informe um valor maior que zero.")
           .max(VALOR_MAXIMO, "Informe um valor até R$ 1.000.000,00."),
         autorizacao: z.string().trim().max(50, "Use até 50 caracteres.").optional().transform((v) => v || null),
-        parcelas: z.number().int().min(1, "Informe de 1 a 12 parcelas.").max(12, "Informe de 1 a 12 parcelas.").optional(),
+        parcelas: z.number("Informe de 1 a 12 parcelas.").int("Informe de 1 a 12 parcelas.").min(1, "Informe de 1 a 12 parcelas.").max(12, "Informe de 1 a 12 parcelas.").optional(),
         taxaBp: z.number().int().min(0, "A taxa não pode ser negativa.").max(10000, "Informe uma taxa até 100%.").optional(),
         chaveIdempotencia,
       })
@@ -196,8 +196,8 @@ export async function estornarPagamento(
     const valor = dados.valor ?? restante;
     if (valor > restante || restante === 0)
       throw new ErroNegocio("ESTORNO_MAIOR_QUE_PAGO", "O estorno é maior que o valor que ainda pode ser devolvido.");
-    if (original.forma === "cartao_credito" && valor !== original.valor)
-      throw new ErroNegocio("ESTORNO_PARCIAL_CREDITO", "No crédito, o estorno é sempre do valor total.");
+    if (original.forma === "cartao_credito" && (original.parcelas ?? 1) > 1 && valor !== original.valor)
+      throw new ErroNegocio("ESTORNO_PARCIAL_CREDITO", "No crédito parcelado, o estorno é sempre do valor total.");
     const turnoId =
       original.forma === "dinheiro"
         ? (await registrarMovimento(t, { tipo: "estorno", valor: -valor, motivo: dados.motivo, autorId: ator.usuarioId }))
@@ -216,11 +216,15 @@ export async function estornarPagamento(
         autorId: ator.usuarioId,
       })
       .returning();
-    if (original.forma === "cartao_credito")
+    if (original.forma === "cartao_credito") {
+      // Estorno total cancela as pendentes. Parcial (só à vista) reduz a parcela pendente ao que sobrou.
+      const sobra = restante - valor;
+      const { bruto, liquido } = gerarParcelas({ valor: sobra, quantidade: 1, taxaBp: original.taxaBp ?? 0, dataPagamento: hojeBrasil() })[0];
       await t
         .update(parcelas)
-        .set({ situacao: "cancelada" })
+        .set(sobra === 0 ? { situacao: "cancelada" } : { bruto, liquido })
         .where(and(eq(parcelas.pagamentoId, original.id), eq(parcelas.situacao, "pendente")));
+    }
     await registrarAuditoria(t, {
       ator,
       acao: "pagamento.estorno",
