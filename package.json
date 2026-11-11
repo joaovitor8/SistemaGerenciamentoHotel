@@ -14,7 +14,9 @@
     "db:gerar": "drizzle-kit generate --config=src/lib/db/drizzle.config.ts",
     "db:migrar": "tsx src/lib/db/migrar-cli.ts",
     "instalar": "tsx src/modules/acesso/instalar-cli.ts",
-    "build:scripts": "esbuild src/lib/db/migrar-cli.ts src/modules/acesso/instalar-cli.ts --bundle --platform=node --format=cjs --external:@node-rs/argon2 --outdir=dist-scripts --entry-names=[name] --out-extension:.js=.cjs"
+    "seed:homologacao": "tsx src/lib/db/seed-homologacao.ts",
+    "conferir:totais": "tsx src/lib/db/conferir-totais.ts",
+    "build:scripts": "esbuild src/lib/db/migrar-cli.ts src/modules/acesso/instalar-cli.ts src/lib/db/seed-homologacao.ts src/lib/db/conferir-totais.ts --bundle --platform=node --format=cjs --external:@node-rs/argon2 --outdir=dist-scripts --entry-names=[name] --out-extension:.js=.cjs"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

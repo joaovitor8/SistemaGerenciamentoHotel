@@ -20,7 +20,7 @@ services:
       timeout: 5s
       retries: 20
 
-  # O sistema. Atualiza o banco e depois inicia.
+  # O sistema. As migrations rodam antes, em passo separado (infra/deploy.sh).
   app:
     build:
       context: ..
@@ -32,7 +32,6 @@ services:
     environment:
       DATABASE_URL: postgres://hotel:${POSTGRES_PASSWORD}@db:5432/hotel
       APP_URL: https://${DOMINIO:?defina DOMINIO}
-    command: ["sh", "-c", "node dist-scripts/migrar-cli.cjs && exec node server.js"]
 
   # Recebe os acessos e cuida do HTTPS.
   caddy:
@@ -49,6 +48,23 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - dados_caddy:/data
       - config_caddy:/config
+
+  # Backup diário às 03:00 (Brasília): criptografado e enviado para fora do servidor, guardado por 30 dias.
+  backup:
+    build: ./backup
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Passa também as RCLONE_CONFIG_* do destino, que têm nomes variáveis.
+    env_file: .env
+    environment:
+      PGHOST: db
+      PGUSER: hotel
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: hotel
+      BACKUP_DESTINO: ${BACKUP_DESTINO:?defina BACKUP_DESTINO}
+      BACKUP_CHAVE_PUBLICA: ${BACKUP_CHAVE_PUBLICA:?defina BACKUP_CHAVE_PUBLICA}
 
 volumes:
   dados_banco:

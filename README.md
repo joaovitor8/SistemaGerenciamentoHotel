@@ -37,10 +37,11 @@ Os testes de integração e de navegador usam o banco da porta 5433, e não deve
 
 ## Produção
 
-Copie `infra/.env.prod.example` para `infra/.env` no servidor, preencha os valores e suba com:
+O passo a passo completo está em `docs/operacao/deploy.md`, e o de backup em `docs/operacao/restauracao.md`.
+Em resumo: copie `infra/.env.prod.example` para `infra/.env` no servidor, preencha os valores e rode:
 
 ```bash
-docker compose -f infra/docker-compose.prod.yml up -d --build
+sh infra/deploy.sh
 ```
 
 Depois crie o primeiro administrador:
