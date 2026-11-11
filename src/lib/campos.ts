@@ -25,3 +25,9 @@ export function lerPagina(texto: string | undefined): number {
   const numero = Number(texto);
   return Number.isSafeInteger(numero) && numero >= 1 ? numero : 1;
 }
+
+// Aceita só um caminho deste site (como "/q/abc"), para redirecionar sem levar a outro domínio.
+// Recusa caracteres de controle: o navegador apaga tab e quebra de linha, e "/\t/x.com" viraria "//x.com".
+export function caminhoInterno(texto: string | undefined): string {
+  return texto && /^\/(?![/\\])[^\x00-\x1f\x7f]*$/.test(texto) ? texto : "/";
+}

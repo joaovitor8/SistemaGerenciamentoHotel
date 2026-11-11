@@ -1,7 +1,7 @@
 // O que é: emissão dos comprovantes, com numeração sem buracos e dados guardados para a segunda via.
 // Onde é usado: ações da conta da reserva e a rota /comprovantes/[id]/pdf.
 
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Db } from "@/lib/db";
 import { ErroNaoEncontrado } from "@/lib/erros";
@@ -119,4 +119,13 @@ export async function listarComprovantes(ator: Ator, reservaId: string) {
     .from(comprovantes)
     .where(eq(comprovantes.reservaId, reservaId))
     .orderBy(asc(comprovantes.numero));
+}
+
+// Troca o hóspede gravado nos comprovantes dessas reservas. Valores e números ficam. Usado pela LGPD.
+export async function anonimizarComprovantes(tx: Db, reservaIds: string[]): Promise<void> {
+  if (reservaIds.length === 0) return;
+  await tx
+    .update(comprovantes)
+    .set({ dados: sql`jsonb_set(${comprovantes.dados}, '{hospede}', '{"nome": "Hóspede anonimizado", "documento": null}'::jsonb)` })
+    .where(inArray(comprovantes.reservaId, reservaIds));
 }

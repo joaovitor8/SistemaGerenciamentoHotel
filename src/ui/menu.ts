@@ -6,7 +6,8 @@ import type { Permissao } from "@/modules/acesso/permissoes";
 // Um link do menu.
 export type ItemMenu = { rota: string; titulo: string; grupo: string };
 
-const ITENS: (ItemMenu & { permissao: Permissao })[] = [
+// Basta uma das permissões da lista para o item aparecer.
+const ITENS: (ItemMenu & { permissao: Permissao | Permissao[] })[] = [
   { rota: "/mapa", titulo: "Mapa", grupo: "Recepção", permissao: "reservas.ver" },
   { rota: "/quartos", titulo: "Quartos", grupo: "Recepção", permissao: "quartos.ver" },
   { rota: "/reservas", titulo: "Reservas", grupo: "Recepção", permissao: "reservas.ver" },
@@ -14,7 +15,8 @@ const ITENS: (ItemMenu & { permissao: Permissao })[] = [
   { rota: "/hospedes", titulo: "Hóspedes", grupo: "Recepção", permissao: "hospedes.ver" },
   { rota: "/financeiro/caixa", titulo: "Caixa", grupo: "Financeiro", permissao: "caixa.ver" },
   { rota: "/financeiro/despesas", titulo: "Despesas", grupo: "Financeiro", permissao: "despesas.gerenciar" },
-  { rota: "/financeiro/parcelas", titulo: "Parcelas", grupo: "Financeiro", permissao: "parcelas.baixar" },
+  { rota: "/financeiro/parcelas", titulo: "Parcelas", grupo: "Financeiro", permissao: ["parcelas.baixar", "relatorios.financeiros"] },
+  { rota: "/relatorios", titulo: "Relatórios", grupo: "Gestão", permissao: ["relatorios.operacionais", "relatorios.financeiros"] },
   { rota: "/admin/categorias", titulo: "Categorias", grupo: "Cadastros", permissao: "quartos.configurar" },
   { rota: "/admin/quartos", titulo: "Cadastro de quartos", grupo: "Cadastros", permissao: "quartos.configurar" },
   { rota: "/admin/tarifas", titulo: "Tarifas", grupo: "Cadastros", permissao: "tarifas.ver" },
@@ -22,11 +24,12 @@ const ITENS: (ItemMenu & { permissao: Permissao })[] = [
   { rota: "/admin/perfis", titulo: "Perfis", grupo: "Administração", permissao: "perfis.gerenciar" },
   { rota: "/admin/hotel", titulo: "Dados do hotel", grupo: "Administração", permissao: "hotel.configurar" },
   { rota: "/admin/auditoria", titulo: "Auditoria", grupo: "Administração", permissao: "auditoria.ver" },
+  { rota: "/admin/lgpd", titulo: "LGPD", grupo: "Administração", permissao: "hospedes.anonimizar" },
 ];
 
 // Devolve só os itens que a pessoa tem permissão para ver.
 export function itensDoMenu(permissoes: ReadonlySet<Permissao>): ItemMenu[] {
-  return ITENS.filter((i) => permissoes.has(i.permissao)).map(({ rota, titulo, grupo }) => ({
+  return ITENS.filter((i) => [i.permissao].flat().some((p) => permissoes.has(p))).map(({ rota, titulo, grupo }) => ({
     rota,
     titulo,
     grupo,

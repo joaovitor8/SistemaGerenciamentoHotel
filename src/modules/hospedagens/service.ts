@@ -238,6 +238,11 @@ export type QuartoNoPainel = {
 // Status de todos os quartos ativos hoje: ocupado, manutenção, limpeza, reservado ou disponível.
 export async function painelQuartos(ator: Ator, hoje: DataISO = hojeBrasil()): Promise<QuartoNoPainel[]> {
   exigirPermissao(ator, "quartos.ver");
+  return quartosDoDia(hoje);
+}
+
+// O mesmo cálculo do painel, sem checar permissão. Usado pelo dashboard (relatorios).
+export async function quartosDoDia(hoje: DataISO): Promise<QuartoNoPainel[]> {
   const lista = await db
     .select({ quartoId: quartos.id, numero: quartos.numero, categoria: categorias.nome, situacao: quartos.situacao })
     .from(quartos)
@@ -399,4 +404,28 @@ export async function listarHospedagens(
     .limit(HOSPEDAGENS_POR_PAGINA)
     .offset((pagina - 1) * HOSPEDAGENS_POR_PAGINA);
   return { itens, total };
+}
+
+// Acompanhantes das hospedagens dessas reservas, com o id da reserva. Usado pela exportação da LGPD.
+export function acompanhantesDasReservas(tx: Db, reservaIds: string[]) {
+  return tx
+    .select({
+      reservaId: hospedagens.reservaId,
+      nome: hospedagemAcompanhantes.nome,
+      documento: hospedagemAcompanhantes.documento,
+      nascimento: hospedagemAcompanhantes.nascimento,
+    })
+    .from(hospedagemAcompanhantes)
+    .innerJoin(hospedagens, eq(hospedagens.id, hospedagemAcompanhantes.hospedagemId))
+    .where(inArray(hospedagens.reservaId, reservaIds));
+}
+
+// Apaga nome, documento e nascimento dos acompanhantes dessas reservas. Usado pela LGPD.
+export async function anonimizarAcompanhantes(tx: Db, reservaIds: string[]): Promise<void> {
+  if (reservaIds.length === 0) return;
+  const ids = tx.select({ id: hospedagens.id }).from(hospedagens).where(inArray(hospedagens.reservaId, reservaIds));
+  await tx
+    .update(hospedagemAcompanhantes)
+    .set({ nome: "Acompanhante anonimizado", documento: null, nascimento: null })
+    .where(inArray(hospedagemAcompanhantes.hospedagemId, ids));
 }

@@ -32,7 +32,7 @@ export type ConteudoComprovante = {
   linkHospede: string;
 };
 
-const FORMAS: Record<string, string> = {
+export const NOMES_FORMA: Record<string, string> = {
   dinheiro: "Dinheiro",
   pix: "PIX",
   cartao_debito: "Cartão de débito",
@@ -41,7 +41,7 @@ const FORMAS: Record<string, string> = {
 
 // Nome do pagamento na tela e no comprovante, como "PIX", "Cartão de crédito em 3x" ou "Estorno de pix".
 export function descreverPagamento(p: { forma: string; valor: number; parcelas: number | null }): string {
-  const forma = FORMAS[p.forma] ?? p.forma;
+  const forma = NOMES_FORMA[p.forma] ?? p.forma;
   if (p.valor < 0) return `Estorno de ${forma.toLowerCase()}`;
   return p.parcelas && p.parcelas > 1 ? `${forma} em ${p.parcelas}x` : forma;
 }

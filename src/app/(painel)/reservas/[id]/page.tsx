@@ -14,6 +14,7 @@ import { NOMES_SITUACAO } from "@/modules/reservas/rules";
 import { obterReserva, type ReservaDetalhada } from "@/modules/reservas/service";
 import { AcessoNegado, CabecalhoPagina, Tabela } from "@/ui/pagina";
 import { SecaoConta } from "./conta";
+import { SecaoLinkHospede } from "./link-hospede";
 import {
   ConfirmarReserva,
   FormularioCancelamento,
@@ -138,6 +139,7 @@ export default async function PaginaReserva({ params }: { params: Promise<{ id: 
             </Tabela>
           </section>
           {pode("contas.ver") && <SecaoConta ator={ator} reservaId={reserva.id} />}
+          <SecaoLinkHospede reservaId={reserva.id} podeRevogar={pode("links.revogar")} />
         </div>
 
         <div className="space-y-4">

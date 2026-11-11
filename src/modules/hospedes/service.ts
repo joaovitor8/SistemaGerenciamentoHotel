@@ -1,7 +1,7 @@
 // O que é: cadastro, busca e consulta de documentos de hóspedes.
 // Onde é usado: telas em src/app/(painel)/hospedes. Nas próximas fases, também em reservas.
 
-import { and, count, eq, ilike, ne, or, sql } from "drizzle-orm";
+import { and, count, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Db } from "@/lib/db";
 import { hojeBrasil } from "@/lib/datas";
@@ -232,4 +232,45 @@ export async function hospedeTemDocumento(tx: Db, id: string): Promise<boolean> 
 // Devolve o nome do hóspede, ou lança ErroNaoEncontrado. Usado ao criar reservas.
 export async function obterNomeHospede(tx: Db, id: string): Promise<string> {
   return (await linhaDoHospede(tx, id)).nome;
+}
+
+// Cadastro completo, com documento, travado até o fim da transação. Usado pela LGPD (exportar e anonimizar).
+export async function travarHospede(tx: Db, id: string) {
+  if (!z.uuid().safeParse(id).success) throw new ErroNaoEncontrado("Hóspede");
+  const [linha] = await tx.select().from(hospedes).where(eq(hospedes.id, id)).for("update");
+  if (!linha) throw new ErroNaoEncontrado("Hóspede");
+  return linha;
+}
+
+// Hóspedes ainda não anonimizados, com a data do cadastro. Usado pela lista de elegíveis da LGPD.
+export function hospedesNaoAnonimizados(tx: Db) {
+  return tx
+    .select({ id: hospedes.id, nome: hospedes.nome, criadoEm: hospedes.criadoEm })
+    .from(hospedes)
+    .where(isNull(hospedes.anonimizadoEm));
+}
+
+// Troca os dados pessoais por "Hóspede anonimizado" e vazios. Chamado pela LGPD, na transação dela.
+export async function apagarDadosPessoais(tx: Db, id: string): Promise<void> {
+  await tx
+    .update(hospedes)
+    .set({
+      nome: "Hóspede anonimizado",
+      cpf: null,
+      passaporte: null,
+      nascimento: null,
+      sexo: null,
+      profissao: null,
+      telefone: null,
+      email: null,
+      cep: null,
+      endereco: null,
+      cidade: null,
+      uf: null,
+      pais: null,
+      procedencia: null,
+      destino: null,
+      anonimizadoEm: new Date(),
+    })
+    .where(eq(hospedes.id, id));
 }

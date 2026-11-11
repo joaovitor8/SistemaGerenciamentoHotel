@@ -1,5 +1,5 @@
 // O que é: o painel de quartos, com o status de cada um hoje e os avisos do dia.
-// Onde é usado: rota /quartos. A governança usa no celular.
+// Onde é usado: rota /quartos. A governança usa no celular. Com ?quarto=<id>, mostra só aquele (QR da porta).
 
 import Link from "next/link";
 import { formatarData, hojeBrasil } from "@/lib/datas";
@@ -13,17 +13,19 @@ import { Bloquear, EncerrarManutencao, MarcarLimpo, MarcarSujo } from "./acoes";
 export const metadata = { title: "Quartos" };
 
 // Mostra um cartão por quarto e, para a recepção, chegadas e saídas atrasadas.
-export default async function PaginaPainelQuartos() {
+export default async function PaginaPainelQuartos({ searchParams }: { searchParams: Promise<{ quarto?: string }> }) {
+  const so = (await searchParams).quarto;
   const ator = await obterAtor();
   if (!ator.permissoes.has("quartos.ver")) return <AcessoNegado />;
   const pode = (p: Parameters<typeof ator.permissoes.has>[0]) => ator.permissoes.has(p);
   const hoje = hojeBrasil();
-  const [quartos, atrasadas, chegadas, futuros] = await Promise.all([
+  const [todos, atrasadas, chegadas, futuros] = await Promise.all([
     painelQuartos(ator, hoje),
     pode("hospedagens.ver") ? saidasAtrasadas(ator, hoje) : Promise.resolve([]),
     pode("reservas.ver") ? chegadasDe(ator, hoje) : Promise.resolve([]),
     bloqueiosFuturos(ator),
   ]);
+  const quartos = so ? todos.filter((q) => q.quartoId === so) : todos;
   const podeChegadaSemReserva = pode("reservas.criar") && pode("hospedagens.checkin");
 
   return (
@@ -50,6 +52,13 @@ export default async function PaginaPainelQuartos() {
         </p>
       )}
 
+      {so && (
+        <p className="mb-4">
+          <Link href="/quartos" className="underline">
+            Ver todos os quartos
+          </Link>
+        </p>
+      )}
       {quartos.length === 0 ? (
         <p className="text-tinta-suave">Nenhum quarto ativo.</p>
       ) : (

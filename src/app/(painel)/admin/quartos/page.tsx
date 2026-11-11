@@ -17,7 +17,11 @@ export default async function PaginaQuartos() {
   const opcoes = categorias.filter((c) => c.ativa).map((c) => ({ id: c.id, nome: c.nome }));
   return (
     <>
-      <CabecalhoPagina titulo="Quartos" descricao="Os quartos do hotel e a categoria de cada um." />
+      <CabecalhoPagina titulo="Quartos" descricao="Os quartos do hotel e a categoria de cada um.">
+        <Link href="/admin/quartos/qrcodes" className="text-sm underline">
+          Imprimir QR Codes das portas
+        </Link>
+      </CabecalhoPagina>
       <section className="mb-8">
         <h2 className="mb-3 text-lg font-semibold">Novo quarto</h2>
         {opcoes.length === 0 ? (

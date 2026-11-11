@@ -635,3 +635,25 @@ export async function bloqueiosFuturos(
     motivo: b.motivo,
   }));
 }
+
+// Reservas em que a pessoa é titular, da mais antiga para a mais nova. Usado pela LGPD.
+export function reservasDoTitular(tx: Db, titularId: string) {
+  return tx.select().from(reservas).where(eq(reservas.titularId, titularId)).orderBy(asc(reservas.entrada));
+}
+
+// Última saída de cada titular e se ele tem reserva em andamento. Usado pela lista de elegíveis da LGPD.
+export function ultimaSaidaPorTitular(tx: Db) {
+  return tx
+    .select({
+      titularId: reservas.titularId,
+      saida: sql<DataISO>`max(${reservas.saida})::text`,
+      emAndamento: sql<boolean>`bool_or(${reservas.situacao} in ('pendente', 'confirmada', 'em_hospedagem'))`,
+    })
+    .from(reservas)
+    .groupBy(reservas.titularId);
+}
+
+// Apaga os textos livres das reservas do titular (observações e motivo do encerramento). Usado pela LGPD.
+export async function limparObservacoes(tx: Db, titularId: string): Promise<void> {
+  await tx.update(reservas).set({ observacoes: null, motivoEncerramento: null }).where(eq(reservas.titularId, titularId));
+}

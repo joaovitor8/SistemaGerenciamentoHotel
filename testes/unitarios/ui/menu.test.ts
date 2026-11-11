@@ -11,6 +11,14 @@ describe("itensDoMenu", () => {
     expect(itensDoMenu(new Set())).toEqual([]);
   });
 
+  it("item com várias permissões aparece com qualquer uma delas", () => {
+    expect(itensDoMenu(new Set(["relatorios.financeiros"])).map((i) => i.rota)).toEqual([
+      "/financeiro/parcelas",
+      "/relatorios",
+    ]);
+    expect(itensDoMenu(new Set(["relatorios.operacionais"])).map((i) => i.rota)).toEqual(["/relatorios"]);
+  });
+
   it("administrador vê a administração completa", () => {
     const rotas = itensDoMenu(new Set(PERMISSOES)).map((i) => i.rota);
     expect(rotas).toEqual(

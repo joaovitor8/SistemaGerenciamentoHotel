@@ -38,14 +38,28 @@ export async function resumoDaConta(tx: Db, reservaId: string): Promise<ResumoCo
   return calcularConta({ noites, lancamentos, pagamentos: recebidos });
 }
 
+// Extras e descontos da reserva, na ordem em que foram lançados. Também usado pela página do hóspede.
+export function lancamentosDaConta(tx: Db, reservaId: string) {
+  return tx
+    .select()
+    .from(contaLancamentos)
+    .where(eq(contaLancamentos.reservaId, reservaId))
+    .orderBy(asc(contaLancamentos.criadoEm));
+}
+
+// Pagamentos e estornos da reserva, na ordem em que foram feitos. Também usado pela exportação da LGPD.
+export function pagamentosDaConta(tx: Db, reservaId: string) {
+  return tx.select().from(pagamentos).where(eq(pagamentos.reservaId, reservaId)).orderBy(asc(pagamentos.criadoEm));
+}
+
 // A conta completa para a tela: resumo, lançamentos e pagamentos.
 export async function obterConta(ator: Ator, reservaId: string) {
   exigirPermissao(ator, "contas.ver");
   await obterReservaInterna(db, reservaId);
   const [resumo, lancamentos, recebidos] = await Promise.all([
     resumoDaConta(db, reservaId),
-    db.select().from(contaLancamentos).where(eq(contaLancamentos.reservaId, reservaId)).orderBy(asc(contaLancamentos.criadoEm)),
-    db.select().from(pagamentos).where(eq(pagamentos.reservaId, reservaId)).orderBy(asc(pagamentos.criadoEm)),
+    lancamentosDaConta(db, reservaId),
+    pagamentosDaConta(db, reservaId),
   ]);
   return { ...resumo, lancamentos, pagamentos: recebidos };
 }
