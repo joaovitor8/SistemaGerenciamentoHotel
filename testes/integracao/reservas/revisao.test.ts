@@ -38,6 +38,7 @@ const recepcao = atorCom(
   "reservas.editar",
   "hospedagens.checkin",
   "hospedagens.checkout",
+  "hospedagens.checkout_com_saldo",
   "quartos.ver",
 );
 const hoje = hojeBrasil();

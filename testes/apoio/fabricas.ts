@@ -11,6 +11,7 @@ import { garantirPerfisIniciais, type Ator } from "@/modules/acesso/service";
 import { criarHospede, type DadosHospede } from "@/modules/hospedes/service";
 import { salvarCategoria, salvarQuarto } from "@/modules/quartos/service";
 import { criarReserva } from "@/modules/reservas/service";
+import { registrarPagamento, type FormaPagamento } from "@/modules/cobranca/pagamentos";
 import { adicionarDias, hojeBrasil } from "@/lib/datas";
 
 // Cria um usuário fictício com as permissões informadas.
@@ -98,5 +99,19 @@ export async function novaReserva(
     saida: campos.saida ?? adicionarDias(entrada, 1),
     numeroHospedes: campos.numeroHospedes ?? 1,
     situacao: campos.situacao ?? "pendente",
+  });
+}
+
+// Grava um pagamento numa reserva nova (ou na informada), já com caixa aberto se for dinheiro.
+export async function novoPagamento(
+  campos: { reservaId?: string; forma?: FormaPagamento; valor?: number; parcelas?: number } = {},
+) {
+  const reservaId = campos.reservaId ?? (await novaReserva()).id;
+  return registrarPagamento(atorCom("pagamentos.registrar"), {
+    reservaId,
+    forma: campos.forma ?? "pix",
+    valor: campos.valor ?? 10000,
+    parcelas: campos.parcelas,
+    chaveIdempotencia: randomUUID(),
   });
 }

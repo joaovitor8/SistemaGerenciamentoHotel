@@ -6,12 +6,13 @@ import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Db } from "@/lib/db";
 import { ErroNaoEncontrado, ErroNegocio } from "@/lib/erros";
+import { VALOR_MAXIMO } from "@/lib/dinheiro";
 import { validar } from "@/lib/validacao";
 import { exigirAlgumaPermissao, exigirPermissao, type Ator } from "@/modules/acesso/service";
 import { categorias, quartos } from "./schema";
 
-// Maior diária aceita, em centavos: R$ 1.000.000,00. Também protege o limite da coluna.
-export const VALOR_MAXIMO = 100_000_000;
+// O limite de valores fica em lib/dinheiro; segue exportado daqui para quem já usa.
+export { VALOR_MAXIMO };
 
 export type Categoria = typeof categorias.$inferSelect;
 export type Quarto = typeof quartos.$inferSelect;

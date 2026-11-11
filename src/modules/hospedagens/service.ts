@@ -11,6 +11,8 @@ import { validar } from "@/lib/validacao";
 import { exigirPermissao, registrarAuditoria, type Ator } from "@/modules/acesso/service";
 import { hospedes } from "@/modules/hospedes/schema";
 import { hospedeTemDocumento } from "@/modules/hospedes/service";
+import { resumoDaConta } from "@/modules/cobranca/service";
+import { formatarBRL } from "@/lib/dinheiro";
 import { statusDoQuarto, type StatusQuarto } from "@/modules/quartos/rules";
 import { categorias, quartos } from "@/modules/quartos/schema";
 import { marcarEmLimpeza } from "@/modules/quartos/service";
@@ -187,6 +189,27 @@ export async function fazerCheckout(
             depois: { saidaPrevista: reserva.saida, saidaReal: novaSaida },
           });
       }
+    }
+    // A conta é conferida depois de encurtar, porque as noites removidas mudam o total.
+    const { saldo } = await resumoDaConta(t, reserva.id);
+    if (saldo < 0)
+      throw new ErroNegocio(
+        "SALDO_A_DEVOLVER",
+        `O hóspede tem ${formatarBRL(-saldo)} a receber de volta. Faça a devolução (estorno) antes do check-out.`,
+      );
+    if (saldo > 0) {
+      if (!ator.permissoes.has("hospedagens.checkout_com_saldo"))
+        throw new ErroNegocio(
+          "SALDO_PENDENTE",
+          `A conta tem ${formatarBRL(saldo)} em aberto. Receba o valor antes do check-out.`,
+        );
+      await registrarAuditoria(t, {
+        ator,
+        acao: "hospedagem.checkout_com_saldo",
+        entidade: "reserva",
+        entidadeId: reserva.id,
+        depois: { saldo },
+      });
     }
     await marcarConcluida(t, reserva.id);
     await marcarEmLimpeza(t, reserva.quartoId);

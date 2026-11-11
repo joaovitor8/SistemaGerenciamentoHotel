@@ -25,6 +25,9 @@ export function parseBRL(texto: string, campo = "valor"): number {
   return negativo ? -centavos : centavos;
 }
 
+// Maior valor aceito, em centavos: R$ 1.000.000,00. Também protege o limite das colunas integer.
+export const VALOR_MAXIMO = 100_000_000;
+
 // Converte centavos em texto, como "R$ 1.234,56".
 export function formatarBRL(centavos: number): string {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(

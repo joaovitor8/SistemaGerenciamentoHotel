@@ -22,7 +22,14 @@ import { ultimaAuditoria } from "@testes/apoio/ajudantes";
 import { limparBanco } from "@testes/apoio/db";
 import { atorCom, novaReserva, novoQuarto } from "@testes/apoio/fabricas";
 
-const a = atorCom("hospedagens.ver", "hospedagens.checkin", "hospedagens.checkout", "reservas.ver", "quartos.ver");
+const a = atorCom(
+  "hospedagens.ver",
+  "hospedagens.checkin",
+  "hospedagens.checkout",
+  "hospedagens.checkout_com_saldo",
+  "reservas.ver",
+  "quartos.ver",
+);
 const hoje = hojeBrasil();
 const amanha = adicionarDias(hoje, 1);
 
@@ -79,7 +86,7 @@ describe("fazerCheckout", () => {
     await expect(
       fazerCheckout(a, { hospedagemId: h.id, manterNoitesNaoUsadas: true }),
     ).rejects.toBeInstanceOf(ErroPermissao);
-    await fazerCheckout(atorCom("hospedagens.checkout", "reservas.ajustar_valor"), {
+    await fazerCheckout(atorCom("hospedagens.checkout", "hospedagens.checkout_com_saldo", "reservas.ajustar_valor"), {
       hospedagemId: h.id,
       manterNoitesNaoUsadas: true,
     });

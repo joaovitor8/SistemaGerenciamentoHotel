@@ -13,6 +13,7 @@ import { listarQuartos } from "@/modules/quartos/service";
 import { NOMES_SITUACAO } from "@/modules/reservas/rules";
 import { obterReserva, type ReservaDetalhada } from "@/modules/reservas/service";
 import { AcessoNegado, CabecalhoPagina, Tabela } from "@/ui/pagina";
+import { SecaoConta } from "./conta";
 import {
   ConfirmarReserva,
   FormularioCancelamento,
@@ -67,7 +68,7 @@ export default async function PaginaReserva({ params }: { params: Promise<{ id: 
         </Link>
       </CabecalhoPagina>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="space-y-6">
           <dl className="grid gap-x-6 gap-y-2 rounded border border-linha bg-superficie p-4 sm:grid-cols-[auto_1fr]">
             <dt className="text-sm text-tinta-suave">Situação</dt>
@@ -136,6 +137,7 @@ export default async function PaginaReserva({ params }: { params: Promise<{ id: 
               </tfoot>
             </Tabela>
           </section>
+          {pode("contas.ver") && <SecaoConta ator={ator} reservaId={reserva.id} />}
         </div>
 
         <div className="space-y-4">
