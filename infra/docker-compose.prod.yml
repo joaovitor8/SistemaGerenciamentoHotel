@@ -3,11 +3,19 @@
 
 name: hotel-producao
 
+# Logs de cada serviço limitados a 3 arquivos de 10 MB (cerca de 30 dias de backup e acessos), para não encher o disco.
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # Banco de dados.
   db:
     image: postgres:17
     restart: unless-stopped
+    logging: *logs
     environment:
       POSTGRES_USER: hotel
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
@@ -26,6 +34,7 @@ services:
       context: ..
       dockerfile: infra/Dockerfile
     restart: unless-stopped
+    logging: *logs
     depends_on:
       db:
         condition: service_healthy
@@ -37,6 +46,7 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
+    logging: *logs
     depends_on:
       - app
     environment:
@@ -53,6 +63,7 @@ services:
   backup:
     build: ./backup
     restart: unless-stopped
+    logging: *logs
     depends_on:
       db:
         condition: service_healthy

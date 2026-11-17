@@ -3,5 +3,13 @@
 
 {$DOMINIO} {
 	encode zstd gzip
+	# HTTPS obrigatório no navegador por 1 ano (o Caddy já redireciona HTTP para HTTPS).
+	header Strict-Transport-Security "max-age=31536000"
+	# Só o próprio sistema; nada de arquivos ocultos (.env, .git) mesmo que apareçam por engano.
+	@ocultos {
+		path /.*
+		not path /.well-known/*
+	}
+	respond @ocultos 404
 	reverse_proxy app:3000
 }
