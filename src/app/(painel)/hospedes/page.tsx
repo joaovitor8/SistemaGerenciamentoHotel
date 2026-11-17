@@ -44,7 +44,7 @@ export default async function PaginaHospedes({
           defaultValue={q}
           aria-label="Buscar hóspede"
           placeholder="Nome, CPF ou passaporte"
-          className="min-h-11 flex-1 rounded border border-linha bg-superficie px-3 text-base sm:min-h-9 sm:text-sm"
+          className="min-h-11 min-w-0 flex-1 rounded border border-linha bg-superficie px-3 text-base sm:min-h-9 sm:text-sm"
         />
         <button
           type="submit"
