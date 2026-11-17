@@ -1,6 +1,6 @@
 # Roteiro de homologação
 
-Checklist para o hotel testar o sistema antes de usar de verdade. Use o ambiente de homologação, que tem dados fictícios (Pousada Homologação, quartos 101 a 104, 201 e 202).
+Checklist para o hotel testar o sistema antes de usar de verdade. Use o ambiente de homologação, que tem dados fictícios (Pousada Mar Azul, quartos 101 a 104, 201 a 203, 301, 302 e 401). Há um usuário de cada perfil, descrito no topo de `src/lib/db/seed-homologacao.ts`.
 
 Marque cada item com **OK** ou anote o problema. Para cada problema, anote também a tela, o que foi feito e o que apareceu. Uma foto da tela ajuda.
 

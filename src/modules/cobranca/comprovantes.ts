@@ -12,7 +12,6 @@ import { obterHotel } from "@/modules/hotel/service";
 import { garantirLink, qrDataUrl, urlHospede } from "@/modules/qrcode/service";
 import { quartos } from "@/modules/quartos/schema";
 import { obterReservaInterna, travarReserva } from "@/modules/reservas/service";
-import { renderizarComprovantePdf } from "./comprovante-pdf";
 import { montarConteudo, type DadosComprovante } from "./conteudo-comprovante";
 import { comprovantes, contadores, contaLancamentos, pagamentos } from "./schema";
 import { noitesDaConta, resumoDaConta } from "./service";
@@ -107,6 +106,8 @@ export async function baixarComprovante(
   if (!antes) throw new ErroNaoEncontrado("Comprovante");
   const segundaVia = antes.impressoes > 1;
   const conteudo = montarConteudo(antes.dados as DadosComprovante, segundaVia);
+  // Carrega o gerador de PDF só aqui: é pesado e emitir o comprovante não precisa dele.
+  const { renderizarComprovantePdf } = await import("./comprovante-pdf");
   const pdf = await renderizarComprovantePdf(conteudo, await qrDataUrl(conteudo.linkHospede));
   return { pdf, nomeArquivo: `comprovante-${antes.numero}.pdf`, segundaVia };
 }

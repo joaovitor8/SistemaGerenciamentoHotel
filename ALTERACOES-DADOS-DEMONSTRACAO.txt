@@ -1,0 +1,70 @@
+ALTERAÇÕES NO CÓDIGO: DADOS DE DEMONSTRAÇÃO
+Data: 17/11/2026
+
+Resumo: o seed de homologação foi ampliado para preencher o sistema com dados fictícios
+(entre 5 e 10 itens por área). Para isso, 3 arquivos do projeto mudaram e 1 arquivo novo
+de configuração local foi criado. Nenhuma tela, regra de negócio ou tabela do banco mudou.
+
+
+1. src/lib/db/seed-homologacao.ts  (reescrito)
+---------------------------------------------
+O que é: o script que preenche um banco novo com dados fictícios.
+Como rodar: npm run seed:homologacao  (precisa de "npm run instalar" antes).
+
+Antes: criava poucos dados (2 categorias, 6 quartos, 5 hóspedes, 5 reservas).
+Agora cria:
+  - Dados do hotel: "Pousada Mar Azul", com CNPJ, contatos, endereço, horários, regras e Wi-Fi.
+  - 4 usuários de demonstração, um por perfil (Gerente, Recepção, Governança, Financeiro),
+    com senha conhecida e já trocada. E-mails e senha estão no comentário do topo do arquivo.
+  - 4 categorias, 10 quartos (101 a 104, 201 a 203, 301, 302 e 401) e 5 temporadas
+    (Natal e Ano Novo, verão, Carnaval, Páscoa e férias de julho).
+  - 11 hóspedes com a ficha completa (9 com CPF e 2 estrangeiros com passaporte).
+  - 15 reservas em todas as situações: concluídas, hospedados agora (um com saída atrasada),
+    chegada hoje, futuras, pendentes, cancelada com multa e não comparecimento.
+  - Contas com extras, desconto, pagamentos em dinheiro, PIX, débito e crédito parcelado,
+    um estorno e 3 comprovantes.
+  - 3 turnos de caixa (um com diferença, um exato e o de hoje aberto), com sangria e reforço.
+  - 6 categorias de despesa e 8 despesas (pagas e a pagar).
+  - 9 parcelas do cartão, uma já recebida.
+  - Um quarto em limpeza e um em manutenção.
+
+Funções novas dentro do arquivo (usadas só pelo seed):
+  - deslocarReserva(reservaId, dias): o sistema não deixa criar reserva no passado. O seed cria
+    com a data de hoje e depois leva as datas para trás, junto com as noites, a ocupação do
+    quarto, a hospedagem, os lançamentos, os pagamentos, as parcelas e os comprovantes.
+  - deslocarTurno(turnoId, dias): faz o mesmo com um turno de caixa e seus movimentos.
+  - cpfDe(base): já existia; gera um CPF válido e fictício.
+
+Proteções mantidas:
+  - Recusa rodar em produção sem HOMOLOGACAO=1.
+  - Recusa rodar em banco que já tem quartos ou caixa aberto (é só para banco novo).
+  - Usa os serviços do próprio sistema, com as mesmas validações das telas.
+
+
+2. src/modules/cobranca/comprovantes.ts  (3 linhas)
+---------------------------------------------------
+O gerador de PDF (@react-pdf) era carregado no topo do arquivo. Isso quebrava o seed ao
+emitir comprovantes, porque a biblioteca de PDF não carrega pelo "tsx".
+Agora o gerador é carregado só dentro de baixarComprovante, na hora de montar o PDF:
+  const { renderizarComprovantePdf } = await import("./comprovante-pdf");
+Efeito: emitir comprovante e o seed não carregam mais a biblioteca de PDF. O PDF continua
+igual. Testes de comprovante (integração) e de PDF (navegador) passaram.
+
+
+3. docs/operacao/homologacao.md  (1 linha)
+------------------------------------------
+O roteiro citava "Pousada Homologação, quartos 101 a 104, 201 e 202". Agora cita
+"Pousada Mar Azul" com os quartos novos e aponta onde estão os usuários de demonstração.
+
+
+4. .claude/launch.json  (arquivo novo)
+--------------------------------------
+Configuração local que o Claude usa para abrir o sistema ("npm run dev") no painel do app.
+Não afeta o sistema. Pode ficar fora do commit, se preferir.
+
+
+Fora do código
+--------------
+O banco de DESENVOLVIMENTO (localhost:5432) recebeu os dados acima pelo seed. Nada foi
+apagado: o banco só tinha o administrador, que continua igual. O banco de testes e a
+produção não foram afetados.
