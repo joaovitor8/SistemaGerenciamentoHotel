@@ -29,6 +29,7 @@ export default defineConfig({
     url: `http://localhost:${PORTA}/login`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { DATABASE_URL: process.env.DATABASE_URL_TESTE! },
+    // DEMO=1: os testes também cobrem o modo demonstração (só afeta as contas @demo.local).
+    env: { DATABASE_URL: process.env.DATABASE_URL_TESTE!, DEMO: "1" },
   },
 });

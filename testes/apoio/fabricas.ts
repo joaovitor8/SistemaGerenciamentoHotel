@@ -20,11 +20,11 @@ export function atorCom(...permissoes: Permissao[]): Ator {
 }
 
 // Grava um usuário real no banco de teste e devolve o login.
-export async function novoUsuario(perfil = "Recepção") {
+export async function novoUsuario(perfil = "Recepção", emailFixo?: string) {
   await garantirPerfisIniciais();
   const [p] = await db.select().from(perfis).where(eq(perfis.nome, perfil));
   const senha = "senhasegura1";
-  const email = `u${randomUUID().slice(0, 8)}@teste.com`;
+  const email = emailFixo ?? `u${randomUUID().slice(0, 8)}@teste.com`;
   const [u] = await db
     .insert(usuarios)
     .values({ nome: `Usuário ${perfil}`, email, senhaHash: await gerarHashSenha(senha), perfilId: p.id })

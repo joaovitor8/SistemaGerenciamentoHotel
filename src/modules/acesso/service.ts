@@ -5,6 +5,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { db, type Db } from "@/lib/db";
+import { BLOQUEADAS_NA_DEMO, ehContaDemo, modoDemo } from "@/lib/demo";
 import { ErroNaoEncontrado, ErroNegocio, ErroPermissao, ErroValidacao } from "@/lib/erros";
 import { PERFIS_INICIAIS, PERMISSOES, type Permissao } from "./permissoes";
 import { auditoria, perfilPermissoes, perfis, sessoes, usuarios } from "./schema";
@@ -155,6 +156,16 @@ export async function autenticar(
   return { token: await abrirSessao(u.id, agora), trocarSenha: u.trocarSenha };
 }
 
+// Modo demonstração: entra numa conta de demonstração sem senha. Só com DEMO=1 e só nas contas da lista.
+export async function entrarDemonstracao(email: string, agora: Date = new Date()): Promise<string> {
+  if (!modoDemo()) throw new ErroPermissao();
+  if (!ehContaDemo(email)) throw new ErroNegocio("CONTA_DEMO_INVALIDA", "Esta não é uma conta de demonstração.");
+  const [u] = await db.select().from(usuarios).where(eq(usuarios.email, normalizarEmail(email)));
+  if (!u || !u.ativo)
+    throw new ErroNegocio("DEMO_SEM_DADOS", "Os dados de demonstração ainda não foram criados. Tente de novo em alguns minutos.");
+  return abrirSessao(u.id, agora);
+}
+
 // Cria uma sessão e devolve o token para o cookie.
 export async function abrirSessao(usuarioId: string, agora: Date = new Date()): Promise<string> {
   const token = randomBytes(32).toString("base64url");
@@ -183,6 +194,7 @@ export async function atorDaSessao(
     .select({
       usuarioId: usuarios.id,
       nome: usuarios.nome,
+      email: usuarios.email,
       ativo: usuarios.ativo,
       trocarSenha: usuarios.trocarSenha,
       perfilId: perfis.id,
@@ -203,12 +215,9 @@ export async function atorDaSessao(
   if (ocioso > ATUALIZAR_USO_MS)
     await db.update(sessoes).set({ ultimoUso: agora }).where(eq(sessoes.tokenHash, tokenHash));
 
-  return {
-    usuarioId: s.usuarioId,
-    nome: s.nome,
-    trocarSenha: s.trocarSenha,
-    permissoes: await permissoesDoPerfil(s.perfilId, s.acessoTotal),
-  };
+  const permissoes = await permissoesDoPerfil(s.perfilId, s.acessoTotal);
+  if (modoDemo() && ehContaDemo(s.email)) for (const p of BLOQUEADAS_NA_DEMO) permissoes.delete(p);
+  return { usuarioId: s.usuarioId, nome: s.nome, trocarSenha: s.trocarSenha, permissoes };
 }
 
 // Encerra uma sessão, como no botão Sair.
@@ -222,6 +231,9 @@ export async function trocarSenha(ator: Ator, atual: string, nova: string): Prom
   if (atual === nova) throw new ErroValidacao({ nova: "A nova senha precisa ser diferente." });
   const [u] = await db.select().from(usuarios).where(eq(usuarios.id, ator.usuarioId));
   if (!u) throw new ErroNaoEncontrado("Usuário");
+  // Na demonstração pública, um visitante não pode trancar a conta para o próximo.
+  if (modoDemo() && ehContaDemo(u.email))
+    throw new ErroNegocio("DEMO_SENHA_FIXA", "No ambiente de demonstração a senha não pode ser trocada.");
   if (!(await verificarSenha(u.senhaHash, atual)))
     throw new ErroNegocio("SENHA_ATUAL_INCORRETA", "A senha atual está incorreta.");
   const senhaHash = await gerarHashSenha(nova);

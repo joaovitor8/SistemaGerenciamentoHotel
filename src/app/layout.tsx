@@ -3,6 +3,7 @@
 
 import type { Metadata } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
+import { NOME_PRODUTO } from "@/ui/marca";
 import "./globals.css";
 
 const fonte = Schibsted_Grotesk({
@@ -11,7 +12,7 @@ const fonte = Schibsted_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Sistema do hotel",
+  title: { default: NOME_PRODUTO, template: `%s · ${NOME_PRODUTO}` },
   robots: { index: false, follow: false },
 };
 

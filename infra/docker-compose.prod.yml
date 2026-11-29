@@ -41,6 +41,27 @@ services:
     environment:
       DATABASE_URL: postgres://hotel:${POSTGRES_PASSWORD}@db:5432/hotel
       APP_URL: https://${DOMINIO:?defina DOMINIO}
+      # Demonstração pública e contatos da página de apresentação (veja docs/operacao/deploy.md).
+      DEMO: ${DEMO:-0}
+      CONTATO_WHATSAPP: ${CONTATO_WHATSAPP:-}
+      CONTATO_EMAIL: ${CONTATO_EMAIL:-}
+
+  # Só na demonstração (COMPOSE_PROFILES=demo no .env): recria os dados fictícios todo dia às 04:00.
+  demo:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    profiles: ["demo"]
+    restart: unless-stopped
+    logging: *logs
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://hotel:${POSTGRES_PASSWORD}@db:5432/hotel
+      # Vem do .env: se DEMO deixar de ser 1, a recriação se recusa a apagar.
+      DEMO: ${DEMO:-0}
+    command: ["node", "dist-scripts/resetar-demo.cjs", "--agendar"]
 
   # Recebe os acessos e cuida do HTTPS.
   caddy:

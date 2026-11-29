@@ -7,6 +7,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { NOME_PRODUTO } from "./marca";
 import type { ItemMenu } from "./menu";
 
 // Mostra os links do menu e destaca a página atual.
@@ -76,7 +77,7 @@ function Rodape({ nome, sair }: { nome: string; sair: () => Promise<void> }) {
 function Marca() {
   return (
     <Link href="/" className="block px-6 py-5 text-lg font-semibold tracking-tight text-white">
-      Hotel
+      {NOME_PRODUTO}
     </Link>
   );
 }

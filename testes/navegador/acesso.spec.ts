@@ -26,7 +26,8 @@ test("login, troca obrigatória de senha e saída", async ({ page }) => {
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL("/login");
 
-  await page.goto("/");
+  // Sem sessão, as telas internas voltam ao login (o "/" mostra a apresentação na demonstração).
+  await page.goto("/reservas");
   await expect(page).toHaveURL("/login");
 });
 

@@ -3,9 +3,8 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { COOKIE_SESSAO as COOKIE } from "./cookie";
 import { atorDaSessao, type Ator } from "./service";
-
-const COOKIE = "sessao_hotel";
 
 // Lê o token no cookie.
 export async function obterTokenSessao(): Promise<string | undefined> {
@@ -22,7 +21,8 @@ export async function obterAtorOpcional(): Promise<(Ator & { trocarSenha: boolea
 // Vale para páginas e ações: quem tem senha temporária só pode trocá-la.
 export async function obterAtor(): Promise<Ator> {
   const ator = await obterAtorOpcional();
-  if (!ator) redirect("/login");
+  // Cookie de uma sessão que acabou (expirou, saiu de outro lugar ou a demonstração foi recriada): limpa antes.
+  if (!ator) redirect((await obterTokenSessao()) ? "/sessao-expirada" : "/login");
   if (ator.trocarSenha) redirect("/trocar-senha");
   return ator;
 }

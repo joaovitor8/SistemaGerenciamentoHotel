@@ -62,7 +62,7 @@ test("QR da porta sem login leva ao login e, após entrar, à ficha do quarto", 
   const u = await novoUsuario("Governança");
   await page.getByLabel("E-mail").fill(u.email);
   await page.getByLabel("Senha").fill(u.senha);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/quartos\\?quarto=${quarto.id}`));
   await expect(page.getByRole("heading", { name: `Quarto ${quarto.numero}` })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(1);
@@ -73,7 +73,7 @@ test("login não segue endereço externo em voltar", async ({ page }) => {
   await page.goto("/login?voltar=//exemplo.com");
   await page.getByLabel("E-mail").fill(u.email);
   await page.getByLabel("Senha").fill(u.senha);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL("/");
 });
 

@@ -26,6 +26,6 @@ if ! compose run --rm --no-deps app node dist-scripts/migrar-cli.cjs; then
 fi
 
 echo "== Subindo o sistema"
-compose up -d --wait app caddy backup
+compose up -d --wait # todos os serviços, inclusive o "demo" se COMPOSE_PROFILES=demo
 compose ps
 echo "Deploy concluído."

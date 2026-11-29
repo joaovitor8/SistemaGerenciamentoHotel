@@ -1,8 +1,8 @@
 # Colocar o sistema no ar
 
-Guia para preparar o servidor do cliente e publicar o sistema. Siga na ordem.
+Guia para preparar o servidor e publicar o sistema. Siga na ordem.
 
-## O que o cliente precisa fornecer
+## O que é preciso ter
 
 - **Domínio**, por exemplo `sistema.seuhotel.com.br`, com acesso ao painel de DNS.
 - **Servidor (VPS) no Brasil**, com Ubuntu 24.04 LTS, 2 vCPU, 4 GB de memória e 40 GB de disco.
@@ -84,6 +84,35 @@ docker compose -f infra/docker-compose.prod.yml run --rm -e ADMIN_NOME="Nome" -e
 3. Reinicie o servidor (`sudo reboot`). Depois de alguns minutos, o passo 1 deve responder de novo sem fazer nada.
 4. No dia seguinte, confira que o backup das 03:00 chegou ao destino (veja `docs/operacao/restauracao.md`).
 5. Teste a restauração de um backup real em outra máquina, como descrito em `docs/operacao/restauracao.md`.
+
+## Demonstração pública (portfólio)
+
+Para deixar o sistema no ar como vitrine, com a página de apresentação e acesso sem senha:
+
+1. No `infra/.env`, preencha:
+   ```
+   DEMO=1
+   COMPOSE_PROFILES=demo
+   CONTATO_WHATSAPP=5548999998888
+   CONTATO_EMAIL=seu-email@exemplo.com
+   ```
+   O WhatsApp vai só com números: DDI 55, DDD e o número.
+2. Rode `sh infra/deploy.sh`. Ele também sobe o serviço `demo`, que recria os dados fictícios todo dia às 04:00.
+3. Crie o administrador (passo 4) e os dados pela primeira vez:
+   ```bash
+   docker compose -f infra/docker-compose.prod.yml run --rm -e DEMO=1 app node dist-scripts/resetar-demo.cjs
+   ```
+4. Abra o domínio sem estar logado: aparece a apresentação. Em "Testar agora", o login mostra os botões "Entrar como ...".
+
+Os visitantes podem mexer em tudo; na madrugada seguinte os dados voltam ao original. O seu administrador e a senha dele nunca são apagados. As contas de demonstração não podem trocar de senha.
+
+Para tirar o modo demonstração (por exemplo, para usar com um hotel de verdade), limpe `DEMO` e `COMPOSE_PROFILES` no `.env` e pare o serviço, que o Docker não para sozinho:
+
+```bash
+docker compose -f infra/docker-compose.prod.yml rm -sf demo
+```
+
+Mesmo que ele continue rodando, a recriação só apaga um banco criado pelos dados de demonstração.
 
 ## Atualizar o sistema depois
 

@@ -9,7 +9,7 @@ export async function entrar(page: Page, email: string, senha: string) {
   await page.goto("/login");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(senha);
-  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
 }
 
 // Cria um usuário do perfil informado e entra com ele.
