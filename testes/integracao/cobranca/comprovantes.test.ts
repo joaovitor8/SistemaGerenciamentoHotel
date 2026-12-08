@@ -1,7 +1,6 @@
 // O que é: testes da emissão e da segunda via dos comprovantes.
 // Onde é usado: "npm run test:int".
 
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { ErroNaoEncontrado, ErroPermissao } from "@/lib/erros";
@@ -16,7 +15,7 @@ const rec = atorCom("comprovantes.emitir");
 beforeEach(limparBanco);
 
 async function obterComprovante(id: string) {
-  const [c] = await db.select().from(comprovantes).where(eq(comprovantes.id, id));
+  const c = (await db.colecao(comprovantes).buscar(id))!;
   return c;
 }
 

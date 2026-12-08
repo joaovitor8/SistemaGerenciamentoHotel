@@ -19,9 +19,8 @@ const csp = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  output: "standalone",
   poweredByHeader: false,
-  // Cabeçalhos de segurança em todas as respostas. O HSTS fica no Caddy, que é quem fala HTTPS.
+  // Cabeçalhos de segurança em todas as respostas. O HSTS só vale quando o acesso é por HTTPS.
   async headers() {
     return [
       // O PDF do comprovante fica sem CSP: o leitor de PDF de alguns navegadores não abre com ela.
@@ -29,6 +28,7 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

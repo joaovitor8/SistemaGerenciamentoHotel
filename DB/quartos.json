@@ -1,0 +1,92 @@
+[
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.033Z",
+    "numero": "101",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "codigoQr": "43ad9398e894ee0a38b361c1984406b0",
+    "id": "9130018c-c8bc-4d8b-8470-21cd3f0ab617"
+  },
+  {
+    "situacao": "limpeza",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.038Z",
+    "numero": "102",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "codigoQr": "a389303885ea16d28a3b308cff3d2f16",
+    "id": "bac16c51-31c5-4650-bdb7-aaf76d0f5200"
+  },
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.043Z",
+    "numero": "103",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "codigoQr": "e20b1ae11c60a2be619c187bbd93ef6a",
+    "id": "5de2317e-c42f-4afc-b1e6-d5e4bcad18a4"
+  },
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.049Z",
+    "numero": "104",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "codigoQr": "6c196b0c635c1d9e4917e01ada511b00",
+    "id": "b5e8d94f-b835-4eb9-ad12-df7340805692"
+  },
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.055Z",
+    "numero": "201",
+    "categoriaId": "b1824a18-afcc-4508-88be-b608c8ae79f7",
+    "codigoQr": "b170ce9830cc23edad2a4c558965409f",
+    "id": "489f26d2-b8fa-4c23-b899-3dcf3cc73e8a"
+  },
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.061Z",
+    "numero": "202",
+    "categoriaId": "b1824a18-afcc-4508-88be-b608c8ae79f7",
+    "codigoQr": "e11f6e9e49f049ca0bb767a471d6100b",
+    "id": "207a00a7-e2bc-49fa-b0d7-7a341badbdac"
+  },
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.066Z",
+    "numero": "203",
+    "categoriaId": "b1824a18-afcc-4508-88be-b608c8ae79f7",
+    "codigoQr": "de34ea2b2697280f73e1d110105ef362",
+    "id": "ffdcae67-4fbe-41c4-99bd-b37d7e9a6d14"
+  },
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.072Z",
+    "numero": "301",
+    "categoriaId": "56612b23-9dd0-4c17-82ae-f7e897e139f9",
+    "codigoQr": "1557925853a8daa1a6b16c3a957c9717",
+    "id": "579eba02-5270-47af-92b4-6cdd1ab62be2"
+  },
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.077Z",
+    "numero": "302",
+    "categoriaId": "56612b23-9dd0-4c17-82ae-f7e897e139f9",
+    "codigoQr": "d1f25caf24b128cbcf93082cbf3940c9",
+    "id": "1cf47eab-17f0-45b3-9745-2c1b16466720"
+  },
+  {
+    "situacao": "livre",
+    "ativo": true,
+    "criadoEm": "2026-12-08T17:41:02.082Z",
+    "numero": "401",
+    "categoriaId": "a1e38b06-baed-4e14-b64d-e2ea9ce0359c",
+    "codigoQr": "9c10a372cdee89183c6ae60ec22dc7c7",
+    "id": "096275d5-a104-4fe9-a7a7-36b9cd9f8ad1"
+  }
+]

@@ -1,0 +1,162 @@
+[
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.177Z",
+    "quartoId": "096275d5-a104-4fe9-a7a7-36b9cd9f8ad1",
+    "entrada": "2026-12-03",
+    "saida": "2026-12-05",
+    "tipo": "reserva",
+    "id": "3faf4f5f-18ae-4beb-a67c-ef711ccd2aa8"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.284Z",
+    "quartoId": "9130018c-c8bc-4d8b-8470-21cd3f0ab617",
+    "entrada": "2026-11-25",
+    "saida": "2026-11-28",
+    "tipo": "reserva",
+    "id": "9fcbaecd-fc9c-408b-afa7-e32092dfbd45"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.346Z",
+    "quartoId": "489f26d2-b8fa-4c23-b899-3dcf3cc73e8a",
+    "entrada": "2026-11-30",
+    "saida": "2026-12-02",
+    "tipo": "reserva",
+    "id": "4dd29dc2-232e-4f28-afbd-e3bfa6cc7566"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.403Z",
+    "quartoId": "579eba02-5270-47af-92b4-6cdd1ab62be2",
+    "entrada": "2026-10-25",
+    "saida": "2026-10-29",
+    "tipo": "reserva",
+    "id": "4eaa8bc4-26f7-4444-88f5-931b8c95bfc8"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.459Z",
+    "quartoId": "bac16c51-31c5-4650-bdb7-aaf76d0f5200",
+    "entrada": "2026-11-22",
+    "saida": "2026-11-23",
+    "tipo": "reserva",
+    "id": "ce229bad-df1a-4c5d-9bfe-080ecb8f69c6"
+  },
+  {
+    "motivo": null,
+    "ativa": false,
+    "criadoEm": "2026-12-08T17:41:02.513Z",
+    "quartoId": "5de2317e-c42f-4afc-b1e6-d5e4bcad18a4",
+    "entrada": "2026-12-03",
+    "saida": "2026-12-05",
+    "tipo": "reserva",
+    "id": "58518faa-08b5-462d-8c22-6d6093404dfd"
+  },
+  {
+    "motivo": null,
+    "ativa": false,
+    "criadoEm": "2026-12-08T17:41:02.534Z",
+    "quartoId": "207a00a7-e2bc-49fa-b0d7-7a341badbdac",
+    "entrada": "2027-01-02",
+    "saida": "2027-01-05",
+    "tipo": "reserva",
+    "id": "82ec20e7-a37a-47c0-846c-de0905757e73"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.660Z",
+    "quartoId": "5de2317e-c42f-4afc-b1e6-d5e4bcad18a4",
+    "entrada": "2026-12-07",
+    "saida": "2026-12-10",
+    "tipo": "reserva",
+    "id": "be8cef55-cfcf-4468-91f9-3d8a704c1e92"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.697Z",
+    "quartoId": "207a00a7-e2bc-49fa-b0d7-7a341badbdac",
+    "entrada": "2026-12-06",
+    "saida": "2026-12-08",
+    "tipo": "reserva",
+    "id": "b86164f9-48ab-41ce-954f-6a2dd6db1f44"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.728Z",
+    "quartoId": "ffdcae67-4fbe-41c4-99bd-b37d7e9a6d14",
+    "entrada": "2026-12-06",
+    "saida": "2026-12-07",
+    "tipo": "reserva",
+    "id": "076a8631-81fa-4cbe-b03d-58d3c683b84a"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.748Z",
+    "quartoId": "1cf47eab-17f0-45b3-9745-2c1b16466720",
+    "entrada": "2026-12-08",
+    "saida": "2026-12-12",
+    "tipo": "reserva",
+    "id": "3e9924b0-d259-4dbf-a398-222ee3c5adb9"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.761Z",
+    "quartoId": "579eba02-5270-47af-92b4-6cdd1ab62be2",
+    "entrada": "2026-12-13",
+    "saida": "2026-12-17",
+    "tipo": "reserva",
+    "id": "ae645102-cbad-4803-aac8-da3641dbcef8"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.768Z",
+    "quartoId": "096275d5-a104-4fe9-a7a7-36b9cd9f8ad1",
+    "entrada": "2026-12-20",
+    "saida": "2026-12-23",
+    "tipo": "reserva",
+    "id": "77ffc46b-3fed-4786-82fb-b8e46ad4cfd4"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.774Z",
+    "quartoId": "489f26d2-b8fa-4c23-b899-3dcf3cc73e8a",
+    "entrada": "2026-12-23",
+    "saida": "2026-12-27",
+    "tipo": "reserva",
+    "id": "12fd0071-124c-4cdf-bc60-00dccc508323"
+  },
+  {
+    "motivo": null,
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.787Z",
+    "quartoId": "9130018c-c8bc-4d8b-8470-21cd3f0ab617",
+    "entrada": "2027-02-06",
+    "saida": "2027-02-10",
+    "tipo": "reserva",
+    "id": "2acb1b6e-68f2-47ca-817e-bc1e5ff155e2"
+  },
+  {
+    "motivo": "Troca do ar-condicionado",
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.794Z",
+    "quartoId": "b5e8d94f-b835-4eb9-ad12-df7340805692",
+    "entrada": "2026-12-08",
+    "saida": "2026-12-12",
+    "tipo": "bloqueio",
+    "id": "55fafae5-ddf8-46c2-911c-2d70dcdda989"
+  }
+]

@@ -1,32 +1,47 @@
-// O que é: a tabela de hóspedes no banco de dados, com os campos da FNRH.
-// Onde é usado: hospedes/service.ts e "npm run db:gerar".
+// O que é: a coleção de hóspedes (arquivo dados/hospedes.json).
+// Onde é usado: hospedes/service.ts, reservas, hospedagens, relatorios e lgpd.
 
-import { sql } from "drizzle-orm";
-import { date, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { colecao } from "@/lib/db/colecao";
 
-// Hóspedes. O CPF é único quando informado e fica gravado só com números.
-export const hospedes = pgTable(
-  "hospedes",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    nome: text("nome").notNull(),
-    cpf: text("cpf"),
-    passaporte: text("passaporte"),
-    nascimento: date("nascimento"),
-    nacionalidade: text("nacionalidade").notNull(),
-    sexo: text("sexo"),
-    profissao: text("profissao"),
-    telefone: text("telefone"),
-    email: text("email"),
-    cep: text("cep"),
-    endereco: text("endereco"),
-    cidade: text("cidade"),
-    uf: text("uf"),
-    pais: text("pais"),
-    procedencia: text("procedencia"),
-    destino: text("destino"),
-    anonimizadoEm: timestamp("anonimizado_em", { withTimezone: true }),
-    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [uniqueIndex("hospedes_cpf_unico").on(t.cpf).where(sql`${t.cpf} is not null`)],
-);
+export const hospedes = colecao<{
+  id: string;
+  nome: string;
+  cpf: string | null;
+  passaporte: string | null;
+  nascimento: string | null;
+  nacionalidade: string;
+  sexo: string | null;
+  profissao: string | null;
+  telefone: string | null;
+  email: string | null;
+  cep: string | null;
+  endereco: string | null;
+  cidade: string | null;
+  uf: string | null;
+  pais: string | null;
+  procedencia: string | null;
+  destino: string | null;
+  anonimizadoEm: Date | null;
+  criadoEm: Date;
+}>("hospedes", {
+  datas: ["anonimizadoEm", "criadoEm"],
+  padroes: () => ({
+    cpf: null,
+    passaporte: null,
+    nascimento: null,
+    sexo: null,
+    profissao: null,
+    telefone: null,
+    email: null,
+    cep: null,
+    endereco: null,
+    cidade: null,
+    uf: null,
+    pais: null,
+    procedencia: null,
+    destino: null,
+    anonimizadoEm: null,
+    criadoEm: new Date(),
+  }),
+  unicos: [{ nome: "hospedes_cpf_unico", campos: ["cpf"] }],
+});

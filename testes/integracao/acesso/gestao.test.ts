@@ -1,7 +1,6 @@
 // O que é: testes da administração de usuários e perfis.
 // Onde é usado: "npm run test:int".
 
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { ErroPermissao, ErroValidacao } from "@/lib/erros";
@@ -31,7 +30,7 @@ const limitado = atorCom("usuarios.gerenciar", "perfis.gerenciar", "quartos.ver"
 // Busca o id de um perfil pelo nome.
 async function idDoPerfil(nome: string): Promise<string> {
   await garantirPerfisIniciais();
-  const [p] = await db.select().from(perfis).where(eq(perfis.nome, nome));
+  const p = (await db.colecao(perfis).buscar((x) => x.nome === nome))!;
   return p.id;
 }
 
@@ -89,7 +88,7 @@ describe("usuários", () => {
     const a = await novoUsuario("Administrador");
     await novoUsuario("Administrador");
     await desativarUsuario(adm, a.id);
-    const [u] = await db.select().from(usuarios).where(eq(usuarios.id, a.id));
+    const u = (await db.colecao(usuarios).buscar(a.id))!;
     expect(u.ativo).toBe(false);
   });
 

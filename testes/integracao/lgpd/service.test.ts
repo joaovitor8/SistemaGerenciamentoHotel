@@ -1,7 +1,6 @@
 // O que é: testes da exportação e anonimização de hóspedes (LGPD).
 // Onde é usado: "npm run test:int".
 
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { adicionarDias, hojeBrasil } from "@/lib/datas";
@@ -39,7 +38,7 @@ async function hospedeQueJaSaiu() {
     entrada: hoje,
     saida: adicionarDias(hoje, 1),
   });
-  await db.update(reservas).set({ observacoes: "Alérgica a camarão" }).where(eq(reservas.id, r.id));
+  await db.colecao(reservas).atualizar(r.id, { observacoes: "Alérgica a camarão" });
   // Texto livre do encerramento também pode citar o hóspede.
   const extra = await novaReserva({ titularId: h.id });
   await cancelarReserva(atorCom("reservas.cancelar"), { reservaId: extra.id, motivo: "Rita ligou desistindo" });
@@ -85,14 +84,14 @@ describe("anonimizarHospede", () => {
     expect(await relatorioMovimentacoes(g, periodo)).toEqual(antes);
     expect(await resolverLink(token)).toBeNull();
     expect(
-      await db.select().from(hospedagemAcompanhantes).where(eq(hospedagemAcompanhantes.hospedagemId, hospedagem.id)),
+      await db.colecao(hospedagemAcompanhantes).listar((a) => a.hospedagemId === hospedagem.id),
     ).toEqual([expect.objectContaining({ nome: "Acompanhante anonimizado", documento: null, nascimento: null })]);
-    const [comprovante] = await db.select().from(comprovantes).where(eq(comprovantes.id, extrato.id));
+    const comprovante = (await db.colecao(comprovantes).buscar(extrato.id))!;
     const dados = comprovante.dados as { hospede: { nome: string; documento: string | null }; resumo: unknown };
     expect(dados.hospede).toEqual({ nome: "Hóspede anonimizado", documento: null });
     expect(dados.resumo).toEqual(resumoAntes);
     expect(JSON.stringify(comprovante.dados)).not.toMatch(/Rita|Moura/);
-    const [reserva] = await db.select().from(reservas).where(eq(reservas.id, r.id));
+    const reserva = (await db.colecao(reservas).buscar(r.id))!;
     expect(reserva.observacoes).toBeNull();
     expect(reserva.motivoEncerramento).toBeNull();
     const auditoria = await ultimaAuditoria();
@@ -140,7 +139,7 @@ describe("listarElegiveisAnonimizacao", () => {
   async function saiuEm(saida: string) {
     const r = await novaReserva();
     await cancelarReserva(atorCom("reservas.cancelar"), { reservaId: r.id, motivo: "x" });
-    await db.update(reservas).set({ entrada: adicionarDias(saida, -1), saida }).where(eq(reservas.id, r.id));
+    await db.colecao(reservas).atualizar(r.id, { entrada: adicionarDias(saida, -1), saida });
     return { id: r.titularId };
   }
 

@@ -96,6 +96,12 @@ describe("buscarHospedes", () => {
     expect((await buscarHospedes(a, { termo: "52998224725", pagina: 1 })).itens[0].id).toBe(h.id);
   });
 
+  it("busca sem acento e sem maiúsculas", async () => {
+    const h = await novoHospede({ nome: "João Ávila" });
+    expect((await buscarHospedes(a, { termo: "joao avila", pagina: 1 })).itens.map((i) => i.id)).toEqual([h.id]);
+    expect((await buscarHospedes(a, { termo: "ÁVILA", pagina: 1 })).itens.map((i) => i.id)).toEqual([h.id]);
+  });
+
   it("lista todos em ordem alfabética quando não há termo", async () => {
     await novoHospede({ nome: "Bruno" });
     await novoHospede({ nome: "Ana" });

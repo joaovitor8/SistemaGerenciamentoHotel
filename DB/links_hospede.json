@@ -1,0 +1,23 @@
+[
+  {
+    "criadoEm": "2026-12-08T17:41:02.308Z",
+    "revogadoEm": null,
+    "reservaId": "06ce7743-ef72-4101-be42-4ba61313dde9",
+    "token": "5xJA9gh9lrqRebe7EM2uQ4cmyIOyIp453nvqm4BSd4M",
+    "id": "1b43fd8e-bf94-451f-872c-da3307771aa3"
+  },
+  {
+    "criadoEm": "2026-12-08T17:41:02.365Z",
+    "revogadoEm": null,
+    "reservaId": "0fb6c51f-9b63-447a-a5f1-165ebbcdad21",
+    "token": "UPDue6sc8K9c6MWo-SgKqHyoWGrsjgTSYelF7jXUZsU",
+    "id": "76393556-3f29-4e2a-b8ee-acd50b9fe3bd"
+  },
+  {
+    "criadoEm": "2026-12-08T17:41:02.691Z",
+    "revogadoEm": null,
+    "reservaId": "2959a9d1-8393-4c9c-ada6-5cd3313d3afc",
+    "token": "p5HUw9U6SU9oTVp5z0v49-LqYFPMdIWokCVh0GCEGMg",
+    "id": "6a3ff0ec-e577-4069-95b7-38239a330b2a"
+  }
+]

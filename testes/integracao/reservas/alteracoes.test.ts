@@ -211,7 +211,7 @@ describe("criarReserva dentro de transação", () => {
   it("aceita uma transação de quem chama", async () => {
     const quarto = await novoQuarto();
     const r = await novaReserva({ quartoId: quarto.id });
-    await db.transaction(async (tx) => {
+    await db.transacao(async (tx) => {
       await expect(
         criarReserva(a, { titularId: r.titularId, quartoId: quarto.id, entrada: dia2, saida: dia3, numeroHospedes: 1, situacao: "pendente" }, tx),
       ).resolves.toBeDefined();

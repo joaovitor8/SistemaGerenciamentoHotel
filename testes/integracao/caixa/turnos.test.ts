@@ -1,7 +1,6 @@
 // O que é: testes dos turnos de caixa: abertura, movimentos e fechamento.
 // Onde é usado: "npm run test:int".
 
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { ErroPermissao, ErroValidacao } from "@/lib/erros";
@@ -69,10 +68,7 @@ describe("turnos", () => {
 
   it("turno aberto ontem continua recebendo movimentos", async () => {
     const t = await abrirTurno(rec, { valorInicial: 0 });
-    await db
-      .update(caixaTurnos)
-      .set({ abertoEm: new Date(Date.now() - 26 * 3600_000) })
-      .where(eq(caixaTurnos.id, t.id));
+    await db.colecao(caixaTurnos).atualizar(t.id, { abertoEm: new Date(Date.now() - 26 * 3600_000) });
     await expect(
       registrarMovimento(db, { tipo: "pagamento", valor: 1, autorId: rec.usuarioId }),
     ).resolves.toMatchObject({ turnoId: t.id });

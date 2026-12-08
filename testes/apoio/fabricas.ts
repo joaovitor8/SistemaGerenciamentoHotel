@@ -2,7 +2,6 @@
 // Onde é usado: testes/unitarios, testes/integracao e testes/navegador.
 
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import type { Permissao } from "@/modules/acesso/permissoes";
 import { perfis, usuarios } from "@/modules/acesso/schema";
@@ -22,13 +21,12 @@ export function atorCom(...permissoes: Permissao[]): Ator {
 // Grava um usuário real no banco de teste e devolve o login.
 export async function novoUsuario(perfil = "Recepção", emailFixo?: string) {
   await garantirPerfisIniciais();
-  const [p] = await db.select().from(perfis).where(eq(perfis.nome, perfil));
+  const p = (await db.colecao(perfis).buscar((x) => x.nome === perfil))!;
   const senha = "senhasegura1";
   const email = emailFixo ?? `u${randomUUID().slice(0, 8)}@teste.com`;
-  const [u] = await db
-    .insert(usuarios)
-    .values({ nome: `Usuário ${perfil}`, email, senhaHash: await gerarHashSenha(senha), perfilId: p.id })
-    .returning({ id: usuarios.id });
+  const u = await db
+    .colecao(usuarios)
+    .inserir({ nome: `Usuário ${perfil}`, email, senhaHash: await gerarHashSenha(senha), perfilId: p.id });
   return { id: u.id, email, senha };
 }
 

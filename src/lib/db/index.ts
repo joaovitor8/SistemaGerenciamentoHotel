@@ -1,24 +1,18 @@
-// O que é: conexão com o PostgreSQL e os tipos usados para falar com o banco.
-// Onde é usado: nos serviços de acesso e hotel, na rota /api/saude e nos testes.
+// O que é: o banco do sistema: coleções gravadas em arquivos JSON na pasta DADOS_DIR (padrão ./dados).
+// Onde é usado: em todos os serviços, na rota /api/saude e nos testes.
 
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { Armazem, type Acesso } from "./armazem";
 
-const url =
-  process.env.NODE_ENV === "test"
-    ? process.env.DATABASE_URL_TESTE
-    : process.env.DATABASE_URL;
+// O recarregamento do `next dev` reavalia este módulo; reaproveita o mesmo armazém (e o mesmo cache e fila).
+const global_ = globalThis as unknown as { armazemHotel?: Armazem };
+export const db = global_.armazemHotel ?? new Armazem(process.env.DADOS_DIR ?? "dados");
+global_.armazemHotel = db;
 
-// O recarregamento do `next dev` reavalia este módulo; reaproveita a conexão.
-const global_ = globalThis as unknown as { clientePostgres?: postgres.Sql };
-const cliente = global_.clientePostgres ?? postgres(url!, { onnotice: () => {} });
-if (process.env.NODE_ENV !== "production") global_.clientePostgres = cliente;
-
-export const db = drizzle(cliente);
-
-// Tipo da conexão principal.
-export type Database = typeof db;
-// Tipo da conexão dentro de uma transação.
-export type Transacao = Parameters<Parameters<Database["transaction"]>[0]>[0];
+// O banco fora de transação.
+export type Database = Armazem;
+// O banco dentro de uma transação.
+export type Transacao = Acesso;
 // Aceita os dois: permite que um serviço rode dentro ou fora de transação.
-export type Db = Database | Transacao;
+export type Db = Acesso;
+
+export { ErroUnico, type DocDe } from "./colecao";

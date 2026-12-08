@@ -1,0 +1,26 @@
+[
+  {
+    "nome": "Lavanderia",
+    "id": "621dbda5-c9d9-4424-bbad-eb93612548f6"
+  },
+  {
+    "nome": "Manutenção",
+    "id": "7b489769-b824-4348-a50d-7dcbf7c3dcb0"
+  },
+  {
+    "nome": "Alimentos e bebidas",
+    "id": "f0946167-eb14-4cdb-bf60-80355effaf8c"
+  },
+  {
+    "nome": "Energia e água",
+    "id": "00e5a46a-b2c6-4137-96e9-4470c076401a"
+  },
+  {
+    "nome": "Produtos de limpeza",
+    "id": "ba320f24-64ea-4859-afc8-b766a8800570"
+  },
+  {
+    "nome": "Internet e telefone",
+    "id": "71398925-b149-40f1-abb4-5b4575881348"
+  }
+]

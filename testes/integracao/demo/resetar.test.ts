@@ -1,7 +1,6 @@
 // O que é: testes da recriação diária dos dados da demonstração.
 // Onde é usado: "npm run test:int".
 
-import { count, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { semear } from "@/lib/db/dados-homologacao";
@@ -12,7 +11,7 @@ import { reservas } from "@/modules/reservas/schema";
 import { limparBanco } from "@testes/apoio/db";
 import { novaReserva } from "@testes/apoio/fabricas";
 
-const contar = async () => (await db.select({ n: count() }).from(reservas))[0].n;
+const contar = async () => (await db.colecao(reservas).listar()).length;
 
 beforeEach(async () => {
   await limparBanco();
@@ -33,14 +32,14 @@ describe("resetarDemo", () => {
     await resetarDemo();
 
     expect(await contar()).toBe(original);
-    expect(await db.select().from(usuarios).where(eq(usuarios.email, "dono@exemplo.com"))).toHaveLength(1);
-    expect(await db.select().from(usuarios).where(eq(usuarios.email, "gerente@demo.local"))).toHaveLength(1);
+    expect(await db.colecao(usuarios).listar((u) => u.email === "dono@exemplo.com")).toHaveLength(1);
+    expect(await db.colecao(usuarios).listar((u) => u.email === "gerente@demo.local")).toHaveLength(1);
   });
 
   it("nunca apaga um banco que não foi criado pelo seed, mesmo com DEMO=1", async () => {
     const real = await novaReserva();
     await expect(resetarDemo()).rejects.toThrow(/dados de demonstração/);
-    expect(await db.select().from(reservas).where(eq(reservas.id, real.id))).toHaveLength(1);
+    expect(await db.colecao(reservas).buscar(real.id)).toBeDefined();
   });
 
   it("recusa rodar sem DEMO=1", async () => {

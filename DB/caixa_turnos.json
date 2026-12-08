@@ -1,0 +1,35 @@
+[
+  {
+    "abertoEm": "2026-12-05T17:41:02.172Z",
+    "fechadoPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "fechadoEm": "2026-12-05T17:41:02.271Z",
+    "valorEsperado": 42600,
+    "valorContado": 42100,
+    "diferenca": -500,
+    "abertoPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "valorInicial": 30000,
+    "id": "72b1cbe2-9889-481a-bddc-e56c994837a7"
+  },
+  {
+    "abertoEm": "2026-12-07T17:41:02.592Z",
+    "fechadoPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "fechadoEm": "2026-12-07T17:41:02.604Z",
+    "valorEsperado": 21500,
+    "valorContado": 21500,
+    "diferenca": 0,
+    "abertoPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "valorInicial": 30000,
+    "id": "f6a1e81f-948d-4cf4-a557-6e4b20e79b3e"
+  },
+  {
+    "abertoEm": "2026-12-08T17:41:02.650Z",
+    "fechadoPor": null,
+    "fechadoEm": null,
+    "valorEsperado": null,
+    "valorContado": null,
+    "diferenca": null,
+    "abertoPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "valorInicial": 30000,
+    "id": "92156ff9-2d38-46eb-9024-e3d80482e078"
+  }
+]

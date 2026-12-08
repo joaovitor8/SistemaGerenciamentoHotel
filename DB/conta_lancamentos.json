@@ -1,0 +1,65 @@
+[
+  {
+    "criadoEm": "2026-12-03T17:41:02.191Z",
+    "reservaId": "9c6138c9-5748-4d72-923c-d63a883611af",
+    "descricao": "Frigobar",
+    "valor": 4200,
+    "tipo": "extra",
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "19fe3e23-af5f-451a-aeb5-10274af4e24b"
+  },
+  {
+    "criadoEm": "2026-12-03T17:41:02.197Z",
+    "reservaId": "9c6138c9-5748-4d72-923c-d63a883611af",
+    "descricao": "Desconto cliente fiel",
+    "valor": 7600,
+    "tipo": "desconto",
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "bfd0f2a9-a0ad-4f2b-a8fc-c83c45026804"
+  },
+  {
+    "criadoEm": "2026-11-25T17:41:02.297Z",
+    "reservaId": "06ce7743-ef72-4101-be42-4ba61313dde9",
+    "descricao": "Lavanderia",
+    "valor": 3500,
+    "tipo": "extra",
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "0d7c11cc-8bbc-48c3-b8ea-b3e865e5a2da"
+  },
+  {
+    "criadoEm": "2026-10-25T17:41:02.416Z",
+    "reservaId": "b661cbd2-eab4-4a75-a834-af1819a27e5a",
+    "descricao": "Passeio de barco",
+    "valor": 25000,
+    "tipo": "extra",
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "ccf4b28b-6f04-40e7-9234-8b0ffb71e67b"
+  },
+  {
+    "criadoEm": "2026-12-08T17:41:02.553Z",
+    "reservaId": "08f884b0-3bcd-4d3d-98c7-e098769a3d5f",
+    "descricao": "Multa de cancelamento",
+    "valor": 6000,
+    "tipo": "extra",
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "3aa89aca-d026-4cb1-979b-2dcc57e54b43"
+  },
+  {
+    "criadoEm": "2026-12-08T17:41:02.680Z",
+    "reservaId": "2959a9d1-8393-4c9c-ada6-5cd3313d3afc",
+    "descricao": "Jantar no restaurante",
+    "valor": 18000,
+    "tipo": "extra",
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "9c720fff-4c4f-411e-9f1b-3520a9bb1023"
+  },
+  {
+    "criadoEm": "2026-12-08T17:41:02.717Z",
+    "reservaId": "76db0b1f-e012-49cf-9e48-0accb962f63f",
+    "descricao": "Frigobar",
+    "valor": 2800,
+    "tipo": "extra",
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "ee2d75af-0fb7-48b1-9197-9caabfa66119"
+  }
+]

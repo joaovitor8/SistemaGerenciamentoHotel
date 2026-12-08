@@ -13,7 +13,7 @@ describe("GET /api/saude", () => {
   });
 
   it("responde 503 quando o banco não responde", async () => {
-    const espiao = vi.spyOn(db, "execute").mockRejectedValueOnce(new Error("sem conexão"));
+    const espiao = vi.spyOn(db, "verificar").mockRejectedValueOnce(new Error("pasta sem acesso"));
     const r = await GET();
     expect(r.status).toBe(503);
     expect(await r.json()).toEqual({ ok: false });

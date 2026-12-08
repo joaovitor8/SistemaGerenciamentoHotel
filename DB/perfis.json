@@ -1,0 +1,32 @@
+[
+  {
+    "sistema": true,
+    "acessoTotal": true,
+    "nome": "Administrador",
+    "id": "bef09ade-0714-4fba-bece-576e0828028a"
+  },
+  {
+    "sistema": false,
+    "acessoTotal": false,
+    "nome": "Gerente",
+    "id": "485ee28e-d459-4fd2-9a8d-be7493a87be5"
+  },
+  {
+    "sistema": false,
+    "acessoTotal": false,
+    "nome": "Recepção",
+    "id": "e43c058d-c08f-4b67-8950-537acd3a10b5"
+  },
+  {
+    "sistema": false,
+    "acessoTotal": false,
+    "nome": "Governança",
+    "id": "15d75482-c11f-4603-b4b3-979636f6f252"
+  },
+  {
+    "sistema": false,
+    "acessoTotal": false,
+    "nome": "Financeiro",
+    "id": "d384e90b-572e-4c12-8e29-c3d3d4057e32"
+  }
+]

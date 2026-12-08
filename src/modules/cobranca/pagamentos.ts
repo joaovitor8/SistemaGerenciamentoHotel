@@ -1,9 +1,8 @@
 // O que é: pagamentos da conta, estornos e parcelas do cartão.
 // Onde é usado: página da reserva (conta), tela de parcelas e comprovantes.
 
-import { and, asc, count, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
-import { db, type Db } from "@/lib/db";
+import { db, type Db, type DocDe } from "@/lib/db";
 import { ehDataValida, hojeBrasil, type DataISO } from "@/lib/datas";
 import { VALOR_MAXIMO } from "@/lib/dinheiro";
 import { ErroNaoEncontrado, ErroNegocio } from "@/lib/erros";
@@ -20,7 +19,7 @@ import { resumoDaConta } from "./service";
 export const PARCELAS_POR_PAGINA = 50;
 export const FORMAS_PAGAMENTO = ["dinheiro", "pix", "cartao_debito", "cartao_credito"] as const;
 export type FormaPagamento = (typeof FORMAS_PAGAMENTO)[number];
-export type Pagamento = typeof pagamentos.$inferSelect;
+export type Pagamento = DocDe<typeof pagamentos>;
 
 const chaveIdempotencia = z.string().min(8, "Atualize a página e tente de novo.").max(100);
 
@@ -64,12 +63,11 @@ export async function registrarPagamento(
       }),
     entrada,
   );
-  return tx.transaction(async (t) => {
+  return tx.transacao(async (t) => {
     await travarReserva(t, dados.reservaId);
-    const [repetido] = await t
-      .select()
-      .from(pagamentos)
-      .where(and(eq(pagamentos.reservaId, dados.reservaId), eq(pagamentos.chaveIdempotencia, dados.chaveIdempotencia)));
+    const repetido = await t
+      .colecao(pagamentos)
+      .buscar((p) => p.reservaId === dados.reservaId && p.chaveIdempotencia === dados.chaveIdempotencia);
     if (repetido) return repetido;
     if (dados.valor > (await resumoDaConta(t, dados.reservaId)).saldo)
       throw new ErroNegocio("VALOR_MAIOR_QUE_SALDO", "O valor é maior que o saldo da conta.");
@@ -78,29 +76,25 @@ export async function registrarPagamento(
         ? (await registrarMovimento(t, { tipo: "pagamento", valor: dados.valor, autorId: ator.usuarioId })).turnoId
         : ((await turnoAberto(t))?.id ?? null);
     const credito = dados.forma === "cartao_credito";
-    const [pagamento] = await t
-      .insert(pagamentos)
-      .values({
-        reservaId: dados.reservaId,
-        forma: dados.forma,
-        valor: dados.valor,
-        autorizacao: dados.autorizacao,
-        parcelas: credito ? (dados.parcelas ?? 1) : null,
-        taxaBp: credito ? (dados.taxaBp ?? 0) : null,
-        turnoId,
-        chaveIdempotencia: dados.chaveIdempotencia,
-        autorId: ator.usuarioId,
-      })
-      .returning();
+    const pagamento = await t.colecao(pagamentos).inserir({
+      reservaId: dados.reservaId,
+      forma: dados.forma,
+      valor: dados.valor,
+      autorizacao: dados.autorizacao,
+      parcelas: credito ? (dados.parcelas ?? 1) : null,
+      taxaBp: credito ? (dados.taxaBp ?? 0) : null,
+      turnoId,
+      chaveIdempotencia: dados.chaveIdempotencia,
+      autorId: ator.usuarioId,
+    });
     if (credito)
-      await t.insert(parcelas).values(
-        gerarParcelas({
-          valor: dados.valor,
-          quantidade: dados.parcelas ?? 1,
-          taxaBp: dados.taxaBp,
-          dataPagamento: hojeBrasil(),
-        }).map((p) => ({ ...p, pagamentoId: pagamento.id })),
-      );
+      for (const p of gerarParcelas({
+        valor: dados.valor,
+        quantidade: dados.parcelas ?? 1,
+        taxaBp: dados.taxaBp,
+        dataPagamento: hojeBrasil(),
+      }))
+        await t.colecao(parcelas).inserir({ ...p, pagamentoId: pagamento.id });
     return pagamento;
   });
 }
@@ -111,34 +105,39 @@ export async function listarParcelas(
   filtro: { situacao?: "pendente" | "recebida" | "cancelada"; de?: DataISO; ate?: DataISO; pagina: number },
 ) {
   exigirAlgumaPermissao(ator, ["parcelas.baixar", "relatorios.financeiros"]);
-  const onde = and(
-    filtro.situacao ? eq(parcelas.situacao, filtro.situacao) : undefined,
-    filtro.de ? gte(parcelas.prevista, filtro.de) : undefined,
-    filtro.ate ? lte(parcelas.prevista, filtro.ate) : undefined,
-  );
-  const [{ total }] = await db.select({ total: count() }).from(parcelas).where(onde);
-  const itens = await db
-    .select({
-      id: parcelas.id,
-      numero: parcelas.numero,
-      quantidade: pagamentos.parcelas,
-      bruto: parcelas.bruto,
-      liquido: parcelas.liquido,
-      prevista: parcelas.prevista,
-      situacao: parcelas.situacao,
-      recebidaEm: parcelas.recebidaEm,
-      reservaId: pagamentos.reservaId,
-      hospede: hospedes.nome,
+  const filtradas = await db
+    .colecao(parcelas)
+    .listar(
+      (p) =>
+        (!filtro.situacao || p.situacao === filtro.situacao) &&
+        (!filtro.de || p.prevista >= filtro.de) &&
+        (!filtro.ate || p.prevista <= filtro.ate),
+    );
+  const pagamentoPorId = new Map((await db.colecao(pagamentos).listar()).map((p) => [p.id, p]));
+  const titularDaReserva = new Map((await db.colecao(reservas).listar()).map((r) => [r.id, r.titularId]));
+  const nomeHospede = new Map((await db.colecao(hospedes).listar()).map((h) => [h.id, h.nome]));
+  const inicio = (Math.max(1, Math.floor(filtro.pagina)) - 1) * PARCELAS_POR_PAGINA;
+  const itens = filtradas
+    .flatMap((p) => {
+      const pagamento = pagamentoPorId.get(p.pagamentoId);
+      const hospede = pagamento && nomeHospede.get(titularDaReserva.get(pagamento.reservaId) ?? "");
+      return pagamento && hospede !== undefined ? [{ p, pagamento, hospede }] : [];
     })
-    .from(parcelas)
-    .innerJoin(pagamentos, eq(pagamentos.id, parcelas.pagamentoId))
-    .innerJoin(reservas, eq(reservas.id, pagamentos.reservaId))
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .where(onde)
-    .orderBy(asc(parcelas.prevista), asc(parcelas.id))
-    .limit(PARCELAS_POR_PAGINA)
-    .offset((Math.max(1, Math.floor(filtro.pagina)) - 1) * PARCELAS_POR_PAGINA);
-  return { itens, total };
+    .sort((a, b) => a.p.prevista.localeCompare(b.p.prevista) || a.p.id.localeCompare(b.p.id))
+    .slice(inicio, inicio + PARCELAS_POR_PAGINA)
+    .map(({ p, pagamento, hospede }) => ({
+      id: p.id,
+      numero: p.numero,
+      quantidade: pagamento.parcelas,
+      bruto: p.bruto,
+      liquido: p.liquido,
+      prevista: p.prevista,
+      situacao: p.situacao,
+      recebidaEm: p.recebidaEm,
+      reservaId: pagamento.reservaId,
+      hospede,
+    }));
+  return { itens, total: filtradas.length };
 }
 
 // Dá baixa nas parcelas recebidas. Só as pendentes mudam.
@@ -153,10 +152,11 @@ export async function baixarParcelas(ator: Ator, entrada: { ids: string[]; receb
   );
   if (dados.ids.length === 0) return 0;
   const alteradas = await db
-    .update(parcelas)
-    .set({ situacao: "recebida", recebidaEm: dados.recebidaEm })
-    .where(and(inArray(parcelas.id, dados.ids), eq(parcelas.situacao, "pendente")))
-    .returning({ id: parcelas.id });
+    .colecao(parcelas)
+    .atualizar((p) => dados.ids.includes(p.id) && p.situacao === "pendente", {
+      situacao: "recebida",
+      recebidaEm: dados.recebidaEm,
+    });
   return alteradas.length;
 }
 
@@ -177,21 +177,17 @@ export async function estornarPagamento(
     }),
     entrada,
   );
-  return tx.transaction(async (t) => {
-    const [original] = await t.select().from(pagamentos).where(eq(pagamentos.id, dados.pagamentoId));
+  return tx.transacao(async (t) => {
+    const original = await t.colecao(pagamentos).buscar(dados.pagamentoId);
     if (!original) throw new ErroNaoEncontrado("Pagamento");
     await travarReserva(t, original.reservaId);
-    const [repetido] = await t
-      .select()
-      .from(pagamentos)
-      .where(and(eq(pagamentos.reservaId, original.reservaId), eq(pagamentos.chaveIdempotencia, dados.chaveIdempotencia)));
+    const repetido = await t
+      .colecao(pagamentos)
+      .buscar((p) => p.reservaId === original.reservaId && p.chaveIdempotencia === dados.chaveIdempotencia);
     if (repetido) return repetido;
     if (original.estornoDeId || original.valor < 0)
       throw new ErroNegocio("ESTORNO_DE_ESTORNO", "Um estorno não pode ser estornado.");
-    const anteriores = await t
-      .select({ valor: pagamentos.valor })
-      .from(pagamentos)
-      .where(eq(pagamentos.estornoDeId, original.id));
+    const anteriores = await t.colecao(pagamentos).listar((p) => p.estornoDeId === original.id);
     const restante = original.valor + anteriores.reduce((s, e) => s + e.valor, 0);
     const valor = dados.valor ?? restante;
     if (valor > restante || restante === 0)
@@ -203,27 +199,26 @@ export async function estornarPagamento(
         ? (await registrarMovimento(t, { tipo: "estorno", valor: -valor, motivo: dados.motivo, autorId: ator.usuarioId }))
             .turnoId
         : ((await turnoAberto(t))?.id ?? null);
-    const [estorno] = await t
-      .insert(pagamentos)
-      .values({
-        reservaId: original.reservaId,
-        forma: original.forma,
-        valor: -valor,
-        turnoId,
-        estornoDeId: original.id,
-        motivo: dados.motivo,
-        chaveIdempotencia: dados.chaveIdempotencia,
-        autorId: ator.usuarioId,
-      })
-      .returning();
+    const estorno = await t.colecao(pagamentos).inserir({
+      reservaId: original.reservaId,
+      forma: original.forma,
+      valor: -valor,
+      turnoId,
+      estornoDeId: original.id,
+      motivo: dados.motivo,
+      chaveIdempotencia: dados.chaveIdempotencia,
+      autorId: ator.usuarioId,
+    });
     if (original.forma === "cartao_credito") {
       // Estorno total cancela as pendentes. Parcial (só à vista) reduz a parcela pendente ao que sobrou.
       const sobra = restante - valor;
       const { bruto, liquido } = gerarParcelas({ valor: sobra, quantidade: 1, taxaBp: original.taxaBp ?? 0, dataPagamento: hojeBrasil() })[0];
       await t
-        .update(parcelas)
-        .set(sobra === 0 ? { situacao: "cancelada" } : { bruto, liquido })
-        .where(and(eq(parcelas.pagamentoId, original.id), eq(parcelas.situacao, "pendente")));
+        .colecao(parcelas)
+        .atualizar(
+          (p) => p.pagamentoId === original.id && p.situacao === "pendente",
+          sobra === 0 ? { situacao: "cancelada" } : { bruto, liquido },
+        );
     }
     await registrarAuditoria(t, {
       ator,

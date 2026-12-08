@@ -1,6 +1,6 @@
 // O que é: imprime os totais do banco num período, para comparar antes e depois de uma restauração.
-// Onde é usado: "npm run conferir:totais -- --de AAAA-MM-DD --ate AAAA-MM-DD", dist-scripts/conferir-totais.cjs
-// e infra/backup/teste-restauracao.sh. Com ADMIN_EMAIL e ADMIN_SENHA definidos, confere também o login.
+// Onde é usado: "npm run conferir:totais -- --de AAAA-MM-DD --ate AAAA-MM-DD", depois de restaurar um backup.
+// Com ADMIN_EMAIL e ADMIN_SENHA definidos, confere também o login.
 
 import "dotenv/config";
 import { parseArgs } from "node:util";

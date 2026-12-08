@@ -1,63 +1,53 @@
-// O que é: as tabelas de acesso no banco de dados.
-// Onde é usado: acesso/service.ts, acesso/gestao.ts, testes/apoio e "npm run db:gerar".
+// O que é: as coleções de acesso (arquivos dados/<nome>.json).
+// Onde é usado: acesso/service.ts, acesso/gestao.ts e testes/apoio.
 
-import { boolean, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { colecao } from "@/lib/db/colecao";
 
-// Perfis de acesso, como Recepção e Gerente.
-export const perfis = pgTable("perfis", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  nome: text("nome").notNull().unique(),
-  sistema: boolean("sistema").notNull().default(false),
-  acessoTotal: boolean("acesso_total").notNull().default(false),
+export const perfis = colecao<{ id: string; nome: string; sistema: boolean; acessoTotal: boolean }>("perfis", {
+  padroes: () => ({ sistema: false, acessoTotal: false }),
+  unicos: [{ nome: "perfis_nome_unique", campos: ["nome"] }],
 });
 
-// Quais permissões cada perfil tem.
-export const perfilPermissoes = pgTable(
-  "perfil_permissoes",
+export const perfilPermissoes = colecao<{ perfilId: string; permissao: string }>("perfil_permissoes", {
+  chave: ["perfilId", "permissao"],
+});
+
+export const usuarios = colecao<{
+  id: string;
+  nome: string;
+  email: string;
+  senhaHash: string;
+  perfilId: string;
+  ativo: boolean;
+  trocarSenha: boolean;
+  tentativasFalhas: number;
+  bloqueadoAte: Date | null;
+  criadoEm: Date;
+}>("usuarios", {
+  datas: ["bloqueadoAte", "criadoEm"],
+  padroes: () => ({ ativo: true, trocarSenha: false, tentativasFalhas: 0, bloqueadoAte: null, criadoEm: new Date() }),
+  unicos: [{ nome: "usuarios_email_unique", campos: ["email"] }],
+});
+
+export const sessoes = colecao<{ id: string; tokenHash: string; usuarioId: string; ultimoUso: Date; criadoEm: Date }>(
+  "sessoes",
   {
-    perfilId: uuid("perfil_id")
-      .notNull()
-      .references(() => perfis.id, { onDelete: "cascade" }),
-    permissao: text("permissao").notNull(),
+    datas: ["ultimoUso", "criadoEm"],
+    padroes: () => ({ ultimoUso: new Date(), criadoEm: new Date() }),
+    unicos: [{ nome: "sessoes_token_hash_unique", campos: ["tokenHash"] }],
   },
-  (t) => [primaryKey({ columns: [t.perfilId, t.permissao] })],
 );
 
-// Pessoas que entram no sistema.
-export const usuarios = pgTable("usuarios", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  nome: text("nome").notNull(),
-  email: text("email").notNull().unique(),
-  senhaHash: text("senha_hash").notNull(),
-  perfilId: uuid("perfil_id")
-    .notNull()
-    .references(() => perfis.id),
-  ativo: boolean("ativo").notNull().default(true),
-  trocarSenha: boolean("trocar_senha").notNull().default(false),
-  tentativasFalhas: integer("tentativas_falhas").notNull().default(0),
-  bloqueadoAte: timestamp("bloqueado_ate", { withTimezone: true }),
-  criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
-});
-
-// Logins abertos. Guarda só o hash do token.
-export const sessoes = pgTable("sessoes", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  tokenHash: text("token_hash").notNull().unique(),
-  usuarioId: uuid("usuario_id")
-    .notNull()
-    .references(() => usuarios.id, { onDelete: "cascade" }),
-  ultimoUso: timestamp("ultimo_uso", { withTimezone: true }).notNull().defaultNow(),
-  criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
-});
-
-// Histórico das ações sensíveis.
-export const auditoria = pgTable("auditoria", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  usuarioId: uuid("usuario_id"),
-  acao: text("acao").notNull(),
-  entidade: text("entidade").notNull(),
-  entidadeId: text("entidade_id").notNull(),
-  antes: jsonb("antes"),
-  depois: jsonb("depois"),
-  criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+export const auditoria = colecao<{
+  id: string;
+  usuarioId: string | null;
+  acao: string;
+  entidade: string;
+  entidadeId: string;
+  antes: unknown;
+  depois: unknown;
+  criadoEm: Date;
+}>("auditoria", {
+  datas: ["criadoEm"],
+  padroes: () => ({ usuarioId: null, antes: null, depois: null, criadoEm: new Date() }),
 });

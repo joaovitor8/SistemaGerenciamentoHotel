@@ -1,0 +1,136 @@
+[
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "nome": "Marina Duarte",
+      "email": "gerente@demo.local",
+      "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5"
+    },
+    "criadoEm": "2026-12-08T17:41:01.946Z",
+    "acao": "usuario.criado",
+    "entidade": "usuario",
+    "entidadeId": "5be440c1-f7e1-4ad4-931f-8242292757be",
+    "id": "ccf59ecf-a288-4a35-b6f8-0a44a41c95dc"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "nome": "Tiago Ramos",
+      "email": "recepcao@demo.local",
+      "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5"
+    },
+    "criadoEm": "2026-12-08T17:41:01.965Z",
+    "acao": "usuario.criado",
+    "entidade": "usuario",
+    "entidadeId": "2200669b-b255-4c77-992d-ea89b57f4a01",
+    "id": "ef29937c-47d6-4a19-88c7-7331234b07d4"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "nome": "Dona Lúcia Pereira",
+      "email": "governanca@demo.local",
+      "perfilId": "15d75482-c11f-4603-b4b3-979636f6f252"
+    },
+    "criadoEm": "2026-12-08T17:41:01.984Z",
+    "acao": "usuario.criado",
+    "entidade": "usuario",
+    "entidadeId": "8353cf74-e5d8-43b2-9e3c-9a351fa6f799",
+    "id": "114822e6-ed54-4779-9182-f0f8433e54f8"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "nome": "Rafael Moura",
+      "email": "financeiro@demo.local",
+      "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32"
+    },
+    "criadoEm": "2026-12-08T17:41:02.002Z",
+    "acao": "usuario.criado",
+    "entidade": "usuario",
+    "entidadeId": "47cf78ea-8fcb-49af-bce6-b99a8930dd65",
+    "id": "3b88cb3d-71ec-4255-8bef-72cb45c298f1"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "descricao": "Desconto cliente fiel",
+      "valor": 7600
+    },
+    "criadoEm": "2026-12-08T17:41:02.197Z",
+    "acao": "conta.desconto",
+    "entidade": "reserva",
+    "entidadeId": "9c6138c9-5748-4d72-923c-d63a883611af",
+    "id": "a4aa28e5-daf9-4e2b-ada5-36205fb075c7"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "esperado": 42600,
+      "contado": 42100,
+      "diferenca": -500
+    },
+    "criadoEm": "2026-12-08T17:41:02.271Z",
+    "acao": "caixa.fechamento",
+    "entidade": "caixa_turno",
+    "entidadeId": "72b1cbe2-9889-481a-bddc-e56c994837a7",
+    "id": "3339d66b-c1c5-43a4-bdf4-984aac731f8b"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": null,
+    "criadoEm": "2026-12-08T17:41:02.520Z",
+    "acao": "reserva.nao_compareceu",
+    "entidade": "reserva",
+    "entidadeId": "a287634e-e097-48d4-b6de-dc065cbb3211",
+    "id": "bfa69afa-e81a-4576-8cf3-f10a975f130f"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "motivo": "Hóspede pediu cancelamento por motivo de saúde."
+    },
+    "criadoEm": "2026-12-08T17:41:02.545Z",
+    "acao": "reserva.cancelada",
+    "entidade": "reserva",
+    "entidadeId": "08f884b0-3bcd-4d3d-98c7-e098769a3d5f",
+    "id": "2555623d-0e0e-4066-843c-c927053707f8"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "pagamentoId": "ce44e1a4-4a5f-4b73-8bd7-4cc6f34ff691",
+      "forma": "pix",
+      "valor": 14000,
+      "motivo": "Devolução do sinal descontada a multa"
+    },
+    "criadoEm": "2026-12-08T17:41:02.557Z",
+    "acao": "pagamento.estorno",
+    "entidade": "reserva",
+    "entidadeId": "08f884b0-3bcd-4d3d-98c7-e098769a3d5f",
+    "id": "f853003d-0e3d-4bd0-85ab-5b4e3e9fd492"
+  },
+  {
+    "usuarioId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "antes": null,
+    "depois": {
+      "esperado": 21500,
+      "contado": 21500,
+      "diferenca": 0
+    },
+    "criadoEm": "2026-12-08T17:41:02.604Z",
+    "acao": "caixa.fechamento",
+    "entidade": "caixa_turno",
+    "entidadeId": "f6a1e81f-948d-4cf4-a557-6e4b20e79b3e",
+    "id": "8479254f-70ee-4063-a17d-e46d1dbf3ea3"
+  }
+]

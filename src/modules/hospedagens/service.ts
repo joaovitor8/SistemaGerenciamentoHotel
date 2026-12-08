@@ -2,9 +2,9 @@
 // Onde é usado: telas de reservas, quartos e hospedagens.
 // Consultas de tela leem as tabelas de reservas, hóspedes e quartos só para mostrar dados (sem alterar).
 
-import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db, type Db } from "@/lib/db";
+import { normalizarBusca } from "@/lib/busca";
+import { db, type Db, type DocDe } from "@/lib/db";
 import { adicionarDias, ehDataValida, formatarData, hojeBrasil, type DataISO } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroNegocio } from "@/lib/erros";
 import { validar } from "@/lib/validacao";
@@ -15,7 +15,7 @@ import { resumoDaConta } from "@/modules/cobranca/service";
 import { formatarBRL } from "@/lib/dinheiro";
 import { statusDoQuarto, type StatusQuarto } from "@/modules/quartos/rules";
 import { categorias, quartos } from "@/modules/quartos/schema";
-import { marcarEmLimpeza } from "@/modules/quartos/service";
+import { marcarEmLimpeza, ordemDeQuarto } from "@/modules/quartos/service";
 import { alocacoes, reservas } from "@/modules/reservas/schema";
 import {
   criarReserva,
@@ -31,8 +31,8 @@ import {
 import { hospedagemAcompanhantes, hospedagens } from "./schema";
 
 export type Acompanhante = { nome: string; documento?: string; nascimento?: DataISO };
-export type Hospedagem = typeof hospedagens.$inferSelect & {
-  acompanhantes: (typeof hospedagemAcompanhantes.$inferSelect)[];
+export type Hospedagem = DocDe<typeof hospedagens> & {
+  acompanhantes: DocDe<typeof hospedagemAcompanhantes>[];
 };
 
 const esquemaAcompanhantes = z
@@ -61,7 +61,7 @@ export async function fazerCheckin(
 ): Promise<Hospedagem> {
   exigirPermissao(ator, "hospedagens.checkin");
   const dados = validar(z.object({ reservaId: z.string(), acompanhantes: esquemaAcompanhantes }), entrada);
-  return tx.transaction(async (t) => {
+  return tx.transacao(async (t) => {
     await travarReserva(t, dados.reservaId);
     const reserva = await obterReservaInterna(t, dados.reservaId);
     exigirTransicao(reserva.situacao, "em_hospedagem");
@@ -87,16 +87,10 @@ export async function fazerCheckin(
         `O quarto ${quarto.numero} ainda está em limpeza. Peça à governança para liberar.`,
       );
     await marcarEmHospedagem(t, reserva.id, dados.acompanhantes.length + 1);
-    const [hospedagem] = await t
-      .insert(hospedagens)
-      .values({ reservaId: reserva.id, checkinPor: ator.usuarioId })
-      .returning();
-    const acompanhantes = dados.acompanhantes.length
-      ? await t
-          .insert(hospedagemAcompanhantes)
-          .values(dados.acompanhantes.map((a) => ({ hospedagemId: hospedagem.id, ...a })))
-          .returning()
-      : [];
+    const hospedagem = await t.colecao(hospedagens).inserir({ reservaId: reserva.id, checkinPor: ator.usuarioId });
+    const acompanhantes = [];
+    for (const a of dados.acompanhantes)
+      acompanhantes.push(await t.colecao(hospedagemAcompanhantes).inserir({ hospedagemId: hospedagem.id, ...a }));
     return { ...hospedagem, acompanhantes };
   });
 }
@@ -114,7 +108,7 @@ export async function checkinSemReserva(
 ): Promise<Hospedagem> {
   exigirPermissao(ator, "reservas.criar");
   exigirPermissao(ator, "hospedagens.checkin");
-  return db.transaction(async (tx) => {
+  return db.transacao(async (tx) => {
     const reserva = await criarReserva(
       ator,
       {
@@ -133,18 +127,15 @@ export async function checkinSemReserva(
 
 // Busca a hospedagem de uma reserva, se houver.
 export async function obterHospedagemDaReserva(tx: Db, reservaId: string): Promise<Hospedagem | null> {
-  const [hospedagem] = await tx.select().from(hospedagens).where(eq(hospedagens.reservaId, reservaId));
+  const hospedagem = await tx.colecao(hospedagens).buscar((h) => h.reservaId === reservaId);
   if (!hospedagem) return null;
-  const acompanhantes = await tx
-    .select()
-    .from(hospedagemAcompanhantes)
-    .where(eq(hospedagemAcompanhantes.hospedagemId, hospedagem.id));
+  const acompanhantes = await tx.colecao(hospedagemAcompanhantes).listar((a) => a.hospedagemId === hospedagem.id);
   return { ...hospedagem, acompanhantes };
 }
 
 // Hospedagens ainda abertas (sem check-out).
 export function hospedagensAbertas(tx: Db) {
-  return tx.select().from(hospedagens).where(isNull(hospedagens.checkoutEm));
+  return tx.colecao(hospedagens).listar((h) => h.checkoutEm === null);
 }
 
 // Faz o check-out. Na saída antecipada, as noites não usadas saem da conta, salvo decisão contrária.
@@ -157,12 +148,8 @@ export async function fazerCheckout(
   const manter = entrada.manterNoitesNaoUsadas === true;
   if (manter) exigirPermissao(ator, "reservas.ajustar_valor");
   if (!z.uuid().safeParse(entrada.hospedagemId).success) throw new ErroNaoEncontrado("Hospedagem");
-  await tx.transaction(async (t) => {
-    const [hospedagem] = await t
-      .select()
-      .from(hospedagens)
-      .where(eq(hospedagens.id, entrada.hospedagemId))
-      .for("update");
+  await tx.transacao(async (t) => {
+    const hospedagem = await t.colecao(hospedagens).buscar(entrada.hospedagemId);
     if (!hospedagem) throw new ErroNaoEncontrado("Hospedagem");
     if (hospedagem.checkoutEm)
       throw new ErroNegocio("HOSPEDAGEM_ENCERRADA", "O check-out desta hospedagem já foi feito.");
@@ -213,10 +200,7 @@ export async function fazerCheckout(
     }
     await marcarConcluida(t, reserva.id);
     await marcarEmLimpeza(t, reserva.quartoId);
-    await t
-      .update(hospedagens)
-      .set({ checkoutEm: new Date(), checkoutPor: ator.usuarioId })
-      .where(eq(hospedagens.id, hospedagem.id));
+    await t.colecao(hospedagens).atualizar(hospedagem.id, { checkoutEm: new Date(), checkoutPor: ator.usuarioId });
   });
 }
 
@@ -243,46 +227,39 @@ export async function painelQuartos(ator: Ator, hoje: DataISO = hojeBrasil()): P
 
 // O mesmo cálculo do painel, sem checar permissão. Usado pelo dashboard (relatorios).
 export async function quartosDoDia(hoje: DataISO): Promise<QuartoNoPainel[]> {
-  const lista = await db
-    .select({ quartoId: quartos.id, numero: quartos.numero, categoria: categorias.nome, situacao: quartos.situacao })
-    .from(quartos)
-    .innerJoin(categorias, eq(categorias.id, quartos.categoriaId))
-    .where(eq(quartos.ativo, true))
-    .orderBy(sql`length(${quartos.numero})`, asc(quartos.numero));
-  const ocupados = await db
-    .select({
-      quartoId: reservas.quartoId,
-      reservaId: reservas.id,
-      hospedagemId: hospedagens.id,
-      hospede: hospedes.nome,
-      saida: reservas.saida,
-    })
-    .from(reservas)
-    .innerJoin(hospedagens, and(eq(hospedagens.reservaId, reservas.id), isNull(hospedagens.checkoutEm)))
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .where(eq(reservas.situacao, "em_hospedagem"));
-  const chegadas = await db
-    .select({ quartoId: reservas.quartoId, reservaId: reservas.id, hospede: hospedes.nome, saida: reservas.saida })
-    .from(reservas)
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .where(
-      and(
-        inArray(reservas.situacao, ["pendente", "confirmada"]),
-        lte(reservas.entrada, hoje),
-        gt(reservas.saida, hoje),
-      ),
-    );
+  const nomeCategoria = new Map((await db.colecao(categorias).listar()).map((c) => [c.id, c.nome]));
+  const lista = (await db.colecao(quartos).listar((q) => q.ativo && nomeCategoria.has(q.categoriaId)))
+    .sort(ordemDeQuarto)
+    .map((q) => ({ quartoId: q.id, numero: q.numero, categoria: nomeCategoria.get(q.categoriaId)!, situacao: q.situacao }));
+  const nomes = new Map((await db.colecao(hospedes).listar()).map((h) => [h.id, h.nome]));
+  const abertas = new Map(
+    (await db.colecao(hospedagens).listar((h) => h.checkoutEm === null)).map((h) => [h.reservaId, h.id]),
+  );
+  const ocupados = (
+    await db
+      .colecao(reservas)
+      .listar((r) => r.situacao === "em_hospedagem" && abertas.has(r.id) && nomes.has(r.titularId))
+  ).map((r) => ({
+    quartoId: r.quartoId,
+    reservaId: r.id,
+    hospedagemId: abertas.get(r.id)!,
+    hospede: nomes.get(r.titularId)!,
+    saida: r.saida,
+  }));
+  const chegadas = (
+    await db
+      .colecao(reservas)
+      .listar(
+        (r) =>
+          (r.situacao === "pendente" || r.situacao === "confirmada") &&
+          r.entrada <= hoje &&
+          r.saida > hoje &&
+          nomes.has(r.titularId),
+      )
+  ).map((r) => ({ quartoId: r.quartoId, reservaId: r.id, hospede: nomes.get(r.titularId)!, saida: r.saida }));
   const bloqueios = await db
-    .select({ quartoId: alocacoes.quartoId, id: alocacoes.id, motivo: alocacoes.motivo })
-    .from(alocacoes)
-    .where(
-      and(
-        eq(alocacoes.tipo, "bloqueio"),
-        eq(alocacoes.ativa, true),
-        lte(alocacoes.entrada, hoje),
-        gt(alocacoes.saida, hoje),
-      ),
-    );
+    .colecao(alocacoes)
+    .listar((a) => a.tipo === "bloqueio" && a.ativa && a.entrada <= hoje && a.saida > hoje);
   return lista.map((q) => {
     const ocupado = ocupados.find((o) => o.quartoId === q.quartoId);
     const chegada = chegadas.find((c) => c.quartoId === q.quartoId);
@@ -307,125 +284,126 @@ export async function quartosDoDia(hoje: DataISO): Promise<QuartoNoPainel[]> {
   });
 }
 
-// Base das listas de hospedagens abertas, com quarto e hóspede.
-function hospedagensAbertasComDados() {
-  return db
-    .select({
-      hospedagemId: hospedagens.id,
-      reservaId: reservas.id,
-      quarto: quartos.numero,
-      hospede: hospedes.nome,
-      entrada: reservas.entrada,
-      saida: reservas.saida,
-    })
-    .from(hospedagens)
-    .innerJoin(reservas, eq(reservas.id, hospedagens.reservaId))
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .innerJoin(quartos, eq(quartos.id, reservas.quartoId));
+// Hospedagens com reserva, hóspede e quarto (as que não têm os três ficam de fora, como num inner join).
+async function hospedagensComDados(filtro: (h: DocDe<typeof hospedagens>) => boolean) {
+  const porReserva = new Map((await db.colecao(reservas).listar()).map((r) => [r.id, r]));
+  const nomes = new Map((await db.colecao(hospedes).listar()).map((h) => [h.id, h.nome]));
+  const numeros = new Map((await db.colecao(quartos).listar()).map((q) => [q.id, q.numero]));
+  return (await db.colecao(hospedagens).listar(filtro)).flatMap((h) => {
+    const r = porReserva.get(h.reservaId);
+    if (!r || !nomes.has(r.titularId) || !numeros.has(r.quartoId)) return [];
+    return [
+      {
+        hospedagemId: h.id,
+        reservaId: r.id,
+        quarto: numeros.get(r.quartoId)!,
+        hospede: nomes.get(r.titularId)!,
+        entrada: r.entrada,
+        saida: r.saida,
+        checkinEm: h.checkinEm,
+        checkoutEm: h.checkoutEm,
+      },
+    ];
+  });
 }
+
+const porTexto = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+// As listas de saídas mostram só estes campos (sem as datas de check-in e check-out).
+const resumo = (x: Awaited<ReturnType<typeof hospedagensComDados>>[number]) => ({
+  hospedagemId: x.hospedagemId,
+  reservaId: x.reservaId,
+  quarto: x.quarto,
+  hospede: x.hospede,
+  entrada: x.entrada,
+  saida: x.saida,
+});
 
 // Hóspedes que passaram da data de saída e ainda não fizeram check-out.
 export async function saidasAtrasadas(ator: Ator, hoje: DataISO = hojeBrasil()) {
   exigirPermissao(ator, "hospedagens.ver");
-  return hospedagensAbertasComDados()
-    .where(and(isNull(hospedagens.checkoutEm), lt(reservas.saida, hoje)))
-    .orderBy(asc(reservas.saida));
+  return (await hospedagensComDados((h) => h.checkoutEm === null))
+    .filter((x) => x.saida < hoje)
+    .sort((a, b) => porTexto(a.saida, b.saida))
+    .map(resumo);
 }
 
 // Hóspedes com saída prevista para a data.
 export async function saidasDe(ator: Ator, data: DataISO) {
   exigirPermissao(ator, "hospedagens.ver");
-  return hospedagensAbertasComDados()
-    .where(and(isNull(hospedagens.checkoutEm), eq(reservas.saida, data)))
-    .orderBy(asc(quartos.numero));
+  return (await hospedagensComDados((h) => h.checkoutEm === null))
+    .filter((x) => x.saida === data)
+    .sort((a, b) => porTexto(a.quarto, b.quarto))
+    .map(resumo);
 }
 
 // Reservas com entrada prevista para a data e ainda sem check-in.
 export async function chegadasDe(ator: Ator, data: DataISO) {
   exigirPermissao(ator, "reservas.ver");
-  return db
-    .select({
-      reservaId: reservas.id,
-      quarto: quartos.numero,
-      hospede: hospedes.nome,
-      situacao: reservas.situacao,
-      saida: reservas.saida,
-    })
-    .from(reservas)
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .innerJoin(quartos, eq(quartos.id, reservas.quartoId))
-    .where(and(inArray(reservas.situacao, ["pendente", "confirmada"]), eq(reservas.entrada, data)))
-    .orderBy(asc(quartos.numero));
+  const nomes = new Map((await db.colecao(hospedes).listar()).map((h) => [h.id, h.nome]));
+  const numeros = new Map((await db.colecao(quartos).listar()).map((q) => [q.id, q.numero]));
+  return (
+    await db
+      .colecao(reservas)
+      .listar(
+        (r) =>
+          (r.situacao === "pendente" || r.situacao === "confirmada") &&
+          r.entrada === data &&
+          nomes.has(r.titularId) &&
+          numeros.has(r.quartoId),
+      )
+  )
+    .map((r) => ({
+      reservaId: r.id,
+      quarto: numeros.get(r.quartoId)!,
+      hospede: nomes.get(r.titularId)!,
+      situacao: r.situacao,
+      saida: r.saida,
+    }))
+    .sort((a, b) => porTexto(a.quarto, b.quarto));
 }
 
 export const HOSPEDAGENS_POR_PAGINA = 50;
 
-// Lista hospedagens, só as abertas ou todas, com busca por hóspede ou quarto.
+// Lista hospedagens, só as abertas ou todas, com busca por hóspede ou quarto (sem acento e sem maiúsculas).
 export async function listarHospedagens(
   ator: Ator,
   filtro: { ativas?: boolean; termo?: string; pagina: number },
 ) {
   exigirPermissao(ator, "hospedagens.ver");
   const termo = filtro.termo?.trim();
-  const padrao = termo
-    ? `%${termo.normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-    : undefined;
-  const onde = and(
-    filtro.ativas ? isNull(hospedagens.checkoutEm) : undefined,
-    padrao ? or(sql`unaccent(${hospedes.nome}) ilike ${padrao}`, ilike(quartos.numero, padrao)) : undefined,
-  );
-  const base = () =>
-    db
-      .select({
-        hospedagemId: hospedagens.id,
-        reservaId: reservas.id,
-        quarto: quartos.numero,
-        hospede: hospedes.nome,
-        entrada: reservas.entrada,
-        saida: reservas.saida,
-        checkinEm: hospedagens.checkinEm,
-        checkoutEm: hospedagens.checkoutEm,
-      })
-      .from(hospedagens)
-      .innerJoin(reservas, eq(reservas.id, hospedagens.reservaId))
-      .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-      .innerJoin(quartos, eq(quartos.id, reservas.quartoId))
-      .where(onde);
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(hospedagens)
-    .innerJoin(reservas, eq(reservas.id, hospedagens.reservaId))
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .innerJoin(quartos, eq(quartos.id, reservas.quartoId))
-    .where(onde);
+  const padrao = termo ? normalizarBusca(termo) : undefined;
+  const todas = (await hospedagensComDados((h) => !filtro.ativas || h.checkoutEm === null))
+    .filter(
+      (x) => !padrao || normalizarBusca(x.hospede).includes(padrao) || normalizarBusca(x.quarto).includes(padrao),
+    )
+    .sort((a, b) => b.checkinEm.getTime() - a.checkinEm.getTime() || porTexto(a.hospedagemId, b.hospedagemId));
   const pagina = Math.max(1, Math.floor(filtro.pagina));
-  const itens = await base()
-    .orderBy(desc(hospedagens.checkinEm), asc(hospedagens.id))
-    .limit(HOSPEDAGENS_POR_PAGINA)
-    .offset((pagina - 1) * HOSPEDAGENS_POR_PAGINA);
-  return { itens, total };
+  const itens = todas.slice((pagina - 1) * HOSPEDAGENS_POR_PAGINA, pagina * HOSPEDAGENS_POR_PAGINA);
+  return { itens, total: todas.length };
 }
 
 // Acompanhantes das hospedagens dessas reservas, com o id da reserva. Usado pela exportação da LGPD.
-export function acompanhantesDasReservas(tx: Db, reservaIds: string[]) {
-  return tx
-    .select({
-      reservaId: hospedagens.reservaId,
-      nome: hospedagemAcompanhantes.nome,
-      documento: hospedagemAcompanhantes.documento,
-      nascimento: hospedagemAcompanhantes.nascimento,
-    })
-    .from(hospedagemAcompanhantes)
-    .innerJoin(hospedagens, eq(hospedagens.id, hospedagemAcompanhantes.hospedagemId))
-    .where(inArray(hospedagens.reservaId, reservaIds));
+export async function acompanhantesDasReservas(tx: Db, reservaIds: string[]) {
+  const ids = new Set(reservaIds);
+  const reservaDe = new Map(
+    (await tx.colecao(hospedagens).listar((h) => ids.has(h.reservaId))).map((h) => [h.id, h.reservaId]),
+  );
+  return (await tx.colecao(hospedagemAcompanhantes).listar((a) => reservaDe.has(a.hospedagemId))).map((a) => ({
+    reservaId: reservaDe.get(a.hospedagemId)!,
+    nome: a.nome,
+    documento: a.documento,
+    nascimento: a.nascimento,
+  }));
 }
 
 // Apaga nome, documento e nascimento dos acompanhantes dessas reservas. Usado pela LGPD.
 export async function anonimizarAcompanhantes(tx: Db, reservaIds: string[]): Promise<void> {
   if (reservaIds.length === 0) return;
-  const ids = tx.select({ id: hospedagens.id }).from(hospedagens).where(inArray(hospedagens.reservaId, reservaIds));
+  const reservasAlvo = new Set(reservaIds);
+  const ids = new Set(
+    (await tx.colecao(hospedagens).listar((h) => reservasAlvo.has(h.reservaId))).map((h) => h.id),
+  );
   await tx
-    .update(hospedagemAcompanhantes)
-    .set({ nome: "Acompanhante anonimizado", documento: null, nascimento: null })
-    .where(inArray(hospedagemAcompanhantes.hospedagemId, ids));
+    .colecao(hospedagemAcompanhantes)
+    .atualizar((a) => ids.has(a.hospedagemId), { nome: "Acompanhante anonimizado", documento: null, nascimento: null });
 }

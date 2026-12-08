@@ -1,11 +1,9 @@
 // O que é: as consultas dos relatórios. Só leem as tabelas dos outros módulos (exceção prevista na spec).
 // Onde é usado: telas e CSV em src/app/(painel)/relatorios e o dashboard.
 
-import { and, asc, count, eq, gte, isNotNull, lte, notInArray, sql, type SQL } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { adicionarDias, ehDataValida, noitesEntre, type DataISO } from "@/lib/datas";
+import { adicionarDias, ehDataValida, hojeBrasil, noitesEntre, type DataISO } from "@/lib/datas";
 import { validar } from "@/lib/validacao";
 import { exigirPermissao, type Ator } from "@/modules/acesso/service";
 import { usuarios } from "@/modules/acesso/schema";
@@ -30,15 +28,16 @@ const periodo = z
   })
   .refine((p) => p.ate >= p.de, { message: "A data final não pode ser antes da inicial.", path: ["ate"] });
 
-// O dia de Brasília de um instante gravado no banco.
-export function diaBrasil(coluna: AnyPgColumn): SQL {
-  return sql`(${coluna} AT TIME ZONE 'America/Sao_Paulo')::date`;
+// O dia de Brasília de um instante gravado.
+export const diaBrasil = (instante: Date): DataISO => hojeBrasil(instante);
+
+// O dia de Brasília do instante está dentro do período.
+function noPeriodo(instante: Date, p: Periodo): boolean {
+  const dia = diaBrasil(instante);
+  return dia >= p.de && dia <= p.ate;
 }
 
-// Filtro "o dia de Brasília da coluna está dentro do período".
-function noPeriodo(coluna: AnyPgColumn, p: Periodo): SQL {
-  return sql`${diaBrasil(coluna)} between ${p.de}::date and ${p.ate}::date`;
-}
+const porTexto = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 // Ocupação e diária média do período, só com noites vendidas.
 export async function relatorioOcupacao(ator: Ator, entrada: Periodo) {
@@ -48,26 +47,23 @@ export async function relatorioOcupacao(ator: Ator, entrada: Periodo) {
 
 // O cálculo da ocupação, sem checar permissão. Usado também pelo dashboard.
 export async function ocupacaoDoPeriodo(p: Periodo) {
-  const [[{ total: quartosAtivos }], [noites]] = await Promise.all([
-    db.select({ total: count() }).from(quartos).where(eq(quartos.ativo, true)),
-    db
-      .select({ vendidas: count(), soma: sql<string>`coalesce(sum(${reservaNoites.valor}), 0)` })
-      .from(reservaNoites)
-      .innerJoin(reservas, eq(reservas.id, reservaNoites.reservaId))
-      .where(
-        and(gte(reservaNoites.data, p.de), lte(reservaNoites.data, p.ate), notInArray(reservas.situacao, NAO_VENDIDAS)),
-      ),
-  ]);
+  const quartosAtivos = (await db.colecao(quartos).listar((q) => q.ativo)).length;
+  const vendidasIds = new Set(
+    (await db.colecao(reservas).listar((r) => !NAO_VENDIDAS.includes(r.situacao))).map((r) => r.id),
+  );
+  const noites = await db
+    .colecao(reservaNoites)
+    .listar((n) => n.data >= p.de && n.data <= p.ate && vendidasIds.has(n.reservaId));
   const dias = noitesEntre(p.de, adicionarDias(p.ate, 1)).length;
-  const soma = Number(noites.soma);
+  const soma = noites.reduce((s, n) => s + n.valor, 0);
   return {
     ...p,
     dias,
     quartos: quartosAtivos,
-    noitesVendidas: noites.vendidas,
+    noitesVendidas: noites.length,
     receitaNoites: soma,
-    taxa: taxaOcupacao(noites.vendidas, quartosAtivos, dias),
-    diariaMedia: diariaMedia(soma, noites.vendidas),
+    taxa: taxaOcupacao(noites.length, quartosAtivos, dias),
+    diariaMedia: diariaMedia(soma, noites.length),
   };
 }
 
@@ -75,29 +71,33 @@ export async function ocupacaoDoPeriodo(p: Periodo) {
 export async function relatorioReservas(ator: Ator, entrada: Periodo & { situacao?: SituacaoReserva }) {
   exigirPermissao(ator, "relatorios.operacionais");
   const p = validar(periodo, entrada);
-  const linhas = await db
-    .select({
-      id: reservas.id,
-      hospede: hospedes.nome,
-      quarto: quartos.numero,
-      entrada: reservas.entrada,
-      saida: reservas.saida,
-      situacao: reservas.situacao,
-      total: sql<number>`(select coalesce(sum(${reservaNoites.valor}), 0) from ${reservaNoites} where ${reservaNoites.reservaId} = ${reservas.id})`.mapWith(
-        Number,
-      ),
-    })
-    .from(reservas)
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .innerJoin(quartos, eq(quartos.id, reservas.quartoId))
-    .where(
-      and(
-        lte(reservas.entrada, p.ate),
-        sql`${reservas.saida} > ${p.de}::date`,
-        entrada.situacao ? eq(reservas.situacao, entrada.situacao) : undefined,
-      ),
-    )
-    .orderBy(asc(reservas.entrada), asc(quartos.numero));
+  const nomes = new Map((await db.colecao(hospedes).listar()).map((h) => [h.id, h.nome]));
+  const numeros = new Map((await db.colecao(quartos).listar()).map((q) => [q.id, q.numero]));
+  const totais = new Map<string, number>();
+  for (const n of await db.colecao(reservaNoites).listar())
+    totais.set(n.reservaId, (totais.get(n.reservaId) ?? 0) + n.valor);
+  const linhas = (
+    await db
+      .colecao(reservas)
+      .listar(
+        (r) =>
+          r.entrada <= p.ate &&
+          r.saida > p.de &&
+          (!entrada.situacao || r.situacao === entrada.situacao) &&
+          nomes.has(r.titularId) &&
+          numeros.has(r.quartoId),
+      )
+  )
+    .map((r) => ({
+      id: r.id,
+      hospede: nomes.get(r.titularId)!,
+      quarto: numeros.get(r.quartoId)!,
+      entrada: r.entrada,
+      saida: r.saida,
+      situacao: r.situacao,
+      total: totais.get(r.id) ?? 0,
+    }))
+    .sort((a, b) => porTexto(a.entrada, b.entrada) || porTexto(a.quarto, b.quarto));
   // Cancelada e não comparecimento não cobram diárias (mesma regra da conta).
   return linhas.map((r) => (NAO_VENDIDAS.includes(r.situacao) ? { ...r, total: 0 } : r));
 }
@@ -106,23 +106,21 @@ export async function relatorioReservas(ator: Ator, entrada: Periodo & { situaca
 export async function relatorioMovimentacoes(ator: Ator, entrada: Periodo) {
   exigirPermissao(ator, "relatorios.financeiros");
   const p = validar(periodo, entrada);
-  const [porForma, porCategoria] = await Promise.all([
-    db
-      .select({ forma: pagamentos.forma, valor: sql<string>`sum(${pagamentos.valor})` })
-      .from(pagamentos)
-      .where(noPeriodo(pagamentos.criadoEm, p))
-      .groupBy(pagamentos.forma),
-    db
-      .select({ categoria: despesaCategorias.nome, valor: sql<string>`sum(${despesas.valor})` })
-      .from(despesas)
-      .innerJoin(despesaCategorias, eq(despesaCategorias.id, despesas.categoriaId))
-      .where(and(eq(despesas.situacao, "paga"), isNotNull(despesas.pagaEm), noPeriodo(despesas.pagaEm, p)))
-      .groupBy(despesaCategorias.nome)
-      .orderBy(asc(despesaCategorias.nome)),
-  ]);
   const entradas = Object.fromEntries(FORMAS_PAGAMENTO.map((f) => [f, 0])) as Record<FormaPagamento, number>;
-  for (const l of porForma) entradas[l.forma] = Number(l.valor);
-  const saidas = porCategoria.map((l) => ({ categoria: l.categoria, valor: Number(l.valor) }));
+  for (const pg of await db.colecao(pagamentos).listar((x) => noPeriodo(x.criadoEm, p)))
+    entradas[pg.forma] += pg.valor;
+  const nomeCategoria = new Map((await db.colecao(despesaCategorias).listar()).map((c) => [c.id, c.nome]));
+  const porCategoria = new Map<string, number>();
+  const pagas = await db
+    .colecao(despesas)
+    .listar((d) => d.situacao === "paga" && d.pagaEm !== null && noPeriodo(d.pagaEm, p) && nomeCategoria.has(d.categoriaId));
+  for (const d of pagas) {
+    const nome = nomeCategoria.get(d.categoriaId)!;
+    porCategoria.set(nome, (porCategoria.get(nome) ?? 0) + d.valor);
+  }
+  const saidas = [...porCategoria]
+    .map(([categoria, valor]) => ({ categoria, valor }))
+    .sort((a, b) => a.categoria.localeCompare(b.categoria, "pt-BR"));
   const totalEntradas = Object.values(entradas).reduce((s, v) => s + v, 0);
   const totalSaidas = saidas.reduce((s, l) => s + l.valor, 0);
   return { ...p, entradas, saidas, totalEntradas, totalSaidas, saldo: totalEntradas - totalSaidas };
@@ -135,57 +133,52 @@ export async function relatorioParcelas(
 ) {
   exigirPermissao(ator, "relatorios.financeiros");
   const p = validar(periodo, entrada);
-  return db
-    .select({
-      id: parcelas.id,
-      hospede: hospedes.nome,
-      reservaId: reservas.id,
-      numero: parcelas.numero,
-      quantidade: pagamentos.parcelas,
-      prevista: parcelas.prevista,
-      bruto: parcelas.bruto,
-      liquido: parcelas.liquido,
-      situacao: parcelas.situacao,
+  const porPagamento = new Map((await db.colecao(pagamentos).listar()).map((pg) => [pg.id, pg]));
+  const porReserva = new Map((await db.colecao(reservas).listar()).map((r) => [r.id, r]));
+  const nomes = new Map((await db.colecao(hospedes).listar()).map((h) => [h.id, h.nome]));
+  return (
+    await db
+      .colecao(parcelas)
+      .listar((x) => x.prevista >= p.de && x.prevista <= p.ate && (!entrada.situacao || x.situacao === entrada.situacao))
+  )
+    .flatMap((x) => {
+      const pg = porPagamento.get(x.pagamentoId);
+      const r = pg && porReserva.get(pg.reservaId);
+      if (!pg || !r || !nomes.has(r.titularId)) return [];
+      return [
+        {
+          id: x.id,
+          hospede: nomes.get(r.titularId)!,
+          reservaId: r.id,
+          numero: x.numero,
+          quantidade: pg.parcelas,
+          prevista: x.prevista,
+          bruto: x.bruto,
+          liquido: x.liquido,
+          situacao: x.situacao,
+        },
+      ];
     })
-    .from(parcelas)
-    .innerJoin(pagamentos, eq(pagamentos.id, parcelas.pagamentoId))
-    .innerJoin(reservas, eq(reservas.id, pagamentos.reservaId))
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .where(
-      and(
-        gte(parcelas.prevista, p.de),
-        lte(parcelas.prevista, p.ate),
-        entrada.situacao ? eq(parcelas.situacao, entrada.situacao) : undefined,
-      ),
-    )
-    .orderBy(asc(parcelas.prevista), asc(parcelas.numero));
+    .sort((a, b) => porTexto(a.prevista, b.prevista) || a.numero - b.numero);
 }
 
 // Turnos de caixa fechados que abriram no período, com o que foi registrado no fechamento.
 export async function relatorioTurnos(ator: Ator, entrada: Periodo) {
   exigirPermissao(ator, "relatorios.financeiros");
   const p = validar(periodo, entrada);
-  const linhas = await db
-    .select({
-      id: caixaTurnos.id,
-      operador: usuarios.nome,
-      abertoEm: caixaTurnos.abertoEm,
-      fechadoEm: caixaTurnos.fechadoEm,
-      valorInicial: caixaTurnos.valorInicial,
-      esperado: caixaTurnos.valorEsperado,
-      contado: caixaTurnos.valorContado,
-      diferenca: caixaTurnos.diferenca,
-    })
-    .from(caixaTurnos)
-    .leftJoin(usuarios, eq(usuarios.id, caixaTurnos.abertoPor))
-    .where(and(isNotNull(caixaTurnos.fechadoEm), noPeriodo(caixaTurnos.abertoEm, p)))
-    .orderBy(asc(caixaTurnos.abertoEm));
+  const nomes = new Map((await db.colecao(usuarios).listar()).map((u) => [u.id, u.nome]));
+  const turnos = (await db.colecao(caixaTurnos).listar((t) => t.fechadoEm !== null && noPeriodo(t.abertoEm, p))).sort(
+    (a, b) => a.abertoEm.getTime() - b.abertoEm.getTime(),
+  );
   // Turnos fechados sempre têm os três valores; o "?? 0" só satisfaz o tipo.
-  return linhas.map((t) => ({
-    ...t,
+  return turnos.map((t) => ({
+    id: t.id,
+    operador: nomes.get(t.abertoPor) ?? null,
+    abertoEm: t.abertoEm,
     fechadoEm: t.fechadoEm!,
-    esperado: t.esperado ?? 0,
-    contado: t.contado ?? 0,
+    valorInicial: t.valorInicial,
+    esperado: t.valorEsperado ?? 0,
+    contado: t.valorContado ?? 0,
     diferenca: t.diferenca ?? 0,
   }));
 }

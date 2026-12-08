@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { alocar, desativarAlocacao, moverAlocacao } from "@/modules/reservas/alocacoes";
 import { limparBanco } from "@testes/apoio/db";
-import { novoQuarto } from "@testes/apoio/fabricas";
+import { alocacoes } from "@/modules/reservas/schema";
+import { cpfValido, novaReserva, novoHospede, novoQuarto } from "@testes/apoio/fabricas";
 
 beforeEach(limparBanco);
 
@@ -48,7 +49,7 @@ describe("alocar", () => {
     const q = await novoQuarto();
     const r = await Promise.allSettled(
       Array.from({ length: 10 }, () =>
-        db.transaction((tx) =>
+        db.transacao((tx) =>
           alocar(tx, { quartoId: q.id, entrada: "2026-12-01", saida: "2026-12-03", tipo: "reserva" }),
         ),
       ),
@@ -66,13 +67,13 @@ describe("alocar", () => {
     let alocou!: () => void;
     const alocada = new Promise<void>((r) => (alocou = r));
     // A primeira transação aloca e fica aberta até a segunda tentar.
-    const primeira = db.transaction(async (tx) => {
+    const primeira = db.transacao(async (tx) => {
       await alocar(tx, periodo);
       alocou();
       await segurar;
     });
     await alocada;
-    const segunda = db.transaction((tx) => alocar(tx, periodo));
+    const segunda = db.transacao((tx) => alocar(tx, periodo));
     await new Promise((r) => setTimeout(r, 300));
     liberar();
     await primeira;
@@ -86,6 +87,20 @@ describe("alocar", () => {
     await expect(
       alocar(db, { quartoId: q.id, entrada: "2026-11-10", saida: "2026-11-12", tipo: "reserva" }),
     ).resolves.toBeDefined();
+  });
+});
+
+describe("criarReserva simultânea", () => {
+  it("duas reservas simultâneas no mesmo quarto: só uma grava", async () => {
+    const q = await novoQuarto();
+    const [a, b] = [await novoHospede({ cpf: cpfValido() }), await novoHospede({ cpf: cpfValido() })];
+    const r = await Promise.allSettled(
+      [a, b].map((h) => novaReserva({ titularId: h.id, quartoId: q.id })),
+    );
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    const recusa = r.find((x) => x.status === "rejected") as PromiseRejectedResult;
+    expect(recusa.reason.codigo).toBe("QUARTO_INDISPONIVEL");
+    expect(await db.colecao(alocacoes).listar((x) => x.quartoId === q.id && x.ativa)).toHaveLength(1);
   });
 });
 

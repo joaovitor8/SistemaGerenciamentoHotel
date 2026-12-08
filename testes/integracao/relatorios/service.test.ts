@@ -2,7 +2,6 @@
 // Onde é usado: "npm run test:int".
 
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { adicionarDias, hojeBrasil } from "@/lib/datas";
@@ -31,7 +30,7 @@ beforeEach(limparBanco);
 
 // Muda a data de criação de um pagamento, para testar o fuso.
 async function forcarCriadoEm(id: string, quando: string) {
-  await db.update(pagamentos).set({ criadoEm: new Date(quando) }).where(eq(pagamentos.id, id));
+  await db.colecao(pagamentos).atualizar(id, { criadoEm: new Date(quando) });
 }
 
 describe("relatorioOcupacao", () => {

@@ -1,11 +1,11 @@
 // O que é: testes do check-out, das listas do dia e do painel de quartos.
 // Onde é usado: "npm run test:int".
 
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { adicionarDias, hojeBrasil } from "@/lib/datas";
 import { ErroPermissao } from "@/lib/erros";
+import { auditoria } from "@/modules/acesso/schema";
 import {
   chegadasDe,
   fazerCheckin,
@@ -18,7 +18,6 @@ import {
 import { marcarEmLimpeza, obterQuarto } from "@/modules/quartos/service";
 import { alocacoes, reservaNoites, reservas } from "@/modules/reservas/schema";
 import { criarBloqueio, obterNoites, obterReserva } from "@/modules/reservas/service";
-import { ultimaAuditoria } from "@testes/apoio/ajudantes";
 import { limparBanco } from "@testes/apoio/db";
 import { atorCom, novaReserva, novoQuarto } from "@testes/apoio/fabricas";
 
@@ -39,14 +38,15 @@ beforeEach(limparBanco);
 async function recuarEntrada(reserva: { id: string; alocacaoId: string }, dias: number, saida?: string) {
   const entrada = adicionarDias(hoje, -dias);
   const valores = { entrada, ...(saida ? { saida } : {}) };
-  await db.update(reservas).set(valores).where(eq(reservas.id, reserva.id));
-  await db.update(alocacoes).set(valores).where(eq(alocacoes.id, reserva.alocacaoId));
+  await db.colecao(reservas).atualizar(reserva.id, valores);
+  await db.colecao(alocacoes).atualizar(reserva.alocacaoId, valores);
   for (let i = dias; i > 0; i--)
-    await db.insert(reservaNoites).values({ reservaId: reserva.id, data: adicionarDias(hoje, -i), valor: 30000 });
-  if (saida) await db.delete(reservaNoites).where(eq(reservaNoites.reservaId, reserva.id)).then(async () => {
+    await db.colecao(reservaNoites).inserir({ reservaId: reserva.id, data: adicionarDias(hoje, -i), valor: 30000 });
+  if (saida) {
+    await db.colecao(reservaNoites).remover((n) => n.reservaId === reserva.id);
     for (let d = entrada; d < saida; d = adicionarDias(d, 1))
-      await db.insert(reservaNoites).values({ reservaId: reserva.id, data: d, valor: 30000 });
-  });
+      await db.colecao(reservaNoites).inserir({ reservaId: reserva.id, data: d, valor: 30000 });
+  }
 }
 
 async function hospedado(campos: { quartoId?: string; saida?: string } = {}) {
@@ -91,7 +91,10 @@ describe("fazerCheckout", () => {
       manterNoitesNaoUsadas: true,
     });
     expect((await obterNoites(db, r.id)).length).toBe(3);
-    expect(await ultimaAuditoria()).toMatchObject({ acao: "hospedagem.manteve_noites", entidadeId: r.id });
+    // O check-out com saldo grava outra auditoria logo depois; procura esta pela ação.
+    expect(await db.colecao(auditoria).buscar((x) => x.acao === "hospedagem.manteve_noites")).toMatchObject({
+      entidadeId: r.id,
+    });
   });
 
   it("exige permissão", async () => {

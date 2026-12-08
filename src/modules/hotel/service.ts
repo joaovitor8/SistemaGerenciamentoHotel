@@ -2,13 +2,13 @@
 // Onde é usado: página e ação em src/app/(painel)/admin/hotel.
 
 import { z } from "zod";
-import { db, type Db } from "@/lib/db";
+import { db, type Db, type DocDe } from "@/lib/db";
 import { validar } from "@/lib/validacao";
 import { exigirPermissao, type Ator } from "@/modules/acesso/service";
 import { hotel } from "./schema";
 
 // Os dados do hotel, sem o id interno.
-export type Hotel = Omit<typeof hotel.$inferSelect, "id">;
+export type Hotel = Omit<DocDe<typeof hotel>, "id">;
 
 const HORARIO = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -32,8 +32,8 @@ const esquemaHotel = z.object({
 
 // Lê os dados do hotel. Cria a linha se ela ainda não existir.
 export async function obterHotel(tx: Db = db): Promise<Hotel> {
-  await tx.insert(hotel).values({ id: 1 }).onConflictDoNothing();
-  const [{ id, ...dados }] = await tx.select().from(hotel);
+  const existente = await tx.colecao(hotel).buscar((h) => h.id === 1);
+  const { id, ...dados } = existente ?? (await tx.colecao(hotel).inserir({ id: 1 }));
   void id;
   return dados;
 }
@@ -42,8 +42,8 @@ export async function obterHotel(tx: Db = db): Promise<Hotel> {
 export async function salvarHotel(ator: Ator, dados: Hotel): Promise<void> {
   exigirPermissao(ator, "hotel.configurar");
   const valores = validar(esquemaHotel, dados);
-  await db
-    .insert(hotel)
-    .values({ id: 1, ...valores })
-    .onConflictDoUpdate({ target: hotel.id, set: valores });
+  await db.transacao(async (tx) => {
+    const atualizados = await tx.colecao(hotel).atualizar((h) => h.id === 1, valores);
+    if (atualizados.length === 0) await tx.colecao(hotel).inserir({ id: 1, ...valores });
+  });
 }

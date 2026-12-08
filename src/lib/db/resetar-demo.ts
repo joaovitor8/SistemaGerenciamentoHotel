@@ -1,9 +1,8 @@
 // O que é: recria os dados da demonstração pública: apaga tudo o que os visitantes mexeram e semeia de novo.
-// Onde é usado: serviço "demo" de infra/docker-compose.prod.yml (todo dia às 04:00 de Brasília) e
-// "npm run demo:resetar". Só roda com DEMO=1. Perfis, administradores e as migrations ficam intactos.
+// Onde é usado: "npm run demo:resetar" (uma vez) e "npm run demo:resetar -- --agendar" (fica rodando e recria
+// todo dia às 04:00 de Brasília). Só roda com DEMO=1. Perfis e administradores ficam intactos.
 
 import "dotenv/config";
-import { count, eq, inArray, sql } from "drizzle-orm";
 import { CONTAS_DEMO, modoDemo } from "@/lib/demo";
 import { usuarios } from "@/modules/acesso/schema";
 import { contadores } from "@/modules/cobranca/schema";
@@ -11,24 +10,20 @@ import { reservas } from "@/modules/reservas/schema";
 import { MARCA_DADOS_DEMO, semear } from "./dados-homologacao";
 import { db } from "./index";
 
-// Tabelas que sobrevivem à recriação: o acesso (perfis e usuários reais) e os dados do hotel (o seed regrava).
+// Coleções que sobrevivem à recriação: o acesso (perfis e usuários reais) e os dados do hotel (o seed regrava).
 const MANTIDAS = ["perfis", "perfil_permissoes", "usuarios", "hotel"];
 
 // Apaga os dados de negócio e as contas de demonstração, e semeia tudo de novo.
 export async function resetarDemo(): Promise<void> {
   if (!modoDemo()) throw new Error("A recriação só roda com DEMO=1: ela apaga reservas, contas e caixa.");
   // Segunda trava: só apaga um banco criado pelo seed (ou ainda vazio). Um hotel de verdade nunca tem a marca.
-  const [marca] = await db.select().from(contadores).where(eq(contadores.nome, MARCA_DADOS_DEMO));
-  const [{ total }] = await db.select({ total: count() }).from(reservas);
-  if (!marca && total > 0)
+  const marca = await db.colecao(contadores).buscar((c) => c.nome === MARCA_DADOS_DEMO);
+  if (!marca && (await db.colecao(reservas).buscar(() => true)))
     throw new Error("Este banco não tem a marca dos dados de demonstração. Nada foi apagado.");
-  const tabelas = await db.execute<{ nome: string }>(
-    sql`select tablename as nome from pg_tables where schemaname = 'public'`,
-  );
-  const apagar = tabelas.map((t) => `"${t.nome}"`).filter((t) => !MANTIDAS.includes(t.slice(1, -1)));
-  await db.transaction(async (tx) => {
-    await tx.execute(sql.raw(`truncate ${apagar.join(", ")} restart identity`));
-    await tx.delete(usuarios).where(inArray(usuarios.email, CONTAS_DEMO.map((c) => c.email)));
+  const emails = new Set<string>(CONTAS_DEMO.map((c) => c.email));
+  await db.transacao(async (tx) => {
+    await db.esvaziar(MANTIDAS);
+    await tx.colecao(usuarios).remover((u) => emails.has(u.email));
   });
   await semear();
 }

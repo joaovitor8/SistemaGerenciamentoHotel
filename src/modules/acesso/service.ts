@@ -3,7 +3,6 @@
 // src/modules/acesso/instalar-cli.ts e testes/apoio/fabricas.ts.
 
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { db, type Db } from "@/lib/db";
 import { BLOQUEADAS_NA_DEMO, ehContaDemo, modoDemo } from "@/lib/demo";
 import { ErroNaoEncontrado, ErroNegocio, ErroPermissao, ErroValidacao } from "@/lib/erros";
@@ -36,7 +35,7 @@ export async function registrarAuditoria(
     depois?: unknown;
   },
 ): Promise<void> {
-  await tx.insert(auditoria).values({
+  await tx.colecao(auditoria).inserir({
     usuarioId: ev.ator?.usuarioId ?? null,
     acao: ev.acao,
     entidade: ev.entidade,
@@ -60,15 +59,14 @@ export function validarSenha(senha: string, campo = "senha"): void {
 // Cria os perfis iniciais que ainda não existem.
 export async function garantirPerfisIniciais(tx: Db = db): Promise<void> {
   for (const [nome, perfil] of Object.entries(PERFIS_INICIAIS)) {
-    const [criado] = await tx
-      .insert(perfis)
-      .values({ nome, sistema: perfil.acessoTotal, acessoTotal: perfil.acessoTotal })
-      .onConflictDoNothing({ target: perfis.nome })
-      .returning({ id: perfis.id });
-    if (criado && perfil.permissoes.length > 0)
-      await tx
-        .insert(perfilPermissoes)
-        .values(perfil.permissoes.map((permissao) => ({ perfilId: criado.id, permissao })));
+    await tx.transacao(async (t) => {
+      if (await t.colecao(perfis).buscar((p) => p.nome === nome)) return;
+      const criado = await t
+        .colecao(perfis)
+        .inserir({ nome, sistema: perfil.acessoTotal, acessoTotal: perfil.acessoTotal });
+      for (const permissao of perfil.permissoes)
+        await t.colecao(perfilPermissoes).inserir({ perfilId: criado.id, permissao });
+    });
   }
 }
 
@@ -76,12 +74,12 @@ export async function garantirPerfisIniciais(tx: Db = db): Promise<void> {
 export async function instalar(admin: { nome: string; email: string; senha: string }): Promise<void> {
   validarSenha(admin.senha);
   const email = normalizarEmail(admin.email);
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await garantirPerfisIniciais(tx);
-    const [perfil] = await tx.select().from(perfis).where(eq(perfis.nome, "Administrador"));
-    const [existente] = await tx.select().from(usuarios).where(eq(usuarios.email, email));
+    const perfil = (await tx.colecao(perfis).buscar((p) => p.nome === "Administrador"))!;
+    const existente = await tx.colecao(usuarios).buscar((u) => u.email === email);
     if (existente) return;
-    await tx.insert(usuarios).values({
+    await tx.colecao(usuarios).inserir({
       nome: admin.nome,
       email,
       senhaHash: await gerarHashSenha(admin.senha),
@@ -118,10 +116,7 @@ export async function autenticar(
   senha: string,
   agora: Date = new Date(),
 ): Promise<{ token: string; trocarSenha: boolean }> {
-  const [u] = await db
-    .select()
-    .from(usuarios)
-    .where(eq(usuarios.email, normalizarEmail(email)));
+  const u = await db.colecao(usuarios).buscar((x) => x.email === normalizarEmail(email));
 
   if (!u || !u.ativo) {
     await verificarFicticio(senha);
@@ -133,26 +128,20 @@ export async function autenticar(
   }
 
   if (!(await verificarSenha(u.senhaHash, senha))) {
-    await db
-      .update(usuarios)
-      .set({
-        tentativasFalhas: sql`case when ${usuarios.tentativasFalhas} + 1 >= ${MAX_TENTATIVAS} then 0 else ${usuarios.tentativasFalhas} + 1 end`,
-        bloqueadoAte: sql`case when ${usuarios.tentativasFalhas} + 1 >= ${MAX_TENTATIVAS} then ${new Date(agora.getTime() + BLOQUEIO_MS).toISOString()}::timestamptz else null end`,
-      })
-      // Falhas em paralelo não podem apagar um bloqueio que acabou de começar.
-      .where(
-        and(
-          eq(usuarios.id, u.id),
-          or(isNull(usuarios.bloqueadoAte), lte(usuarios.bloqueadoAte, agora)),
-        ),
-      );
+    await db.transacao(async (tx) => {
+      // Relê dentro da transação: falhas em paralelo não podem apagar um bloqueio que acabou de começar.
+      const atual = await tx.colecao(usuarios).buscar(u.id);
+      if (!atual || (atual.bloqueadoAte && atual.bloqueadoAte > agora)) return;
+      const bloqueia = atual.tentativasFalhas + 1 >= MAX_TENTATIVAS;
+      await tx.colecao(usuarios).atualizar(u.id, {
+        tentativasFalhas: bloqueia ? 0 : atual.tentativasFalhas + 1,
+        bloqueadoAte: bloqueia ? new Date(agora.getTime() + BLOQUEIO_MS) : null,
+      });
+    });
     throw new ErroNegocio("LOGIN_INVALIDO", CREDENCIAIS_INVALIDAS);
   }
 
-  await db
-    .update(usuarios)
-    .set({ tentativasFalhas: 0, bloqueadoAte: null })
-    .where(eq(usuarios.id, u.id));
+  await db.colecao(usuarios).atualizar(u.id, { tentativasFalhas: 0, bloqueadoAte: null });
   return { token: await abrirSessao(u.id, agora), trocarSenha: u.trocarSenha };
 }
 
@@ -160,7 +149,7 @@ export async function autenticar(
 export async function entrarDemonstracao(email: string, agora: Date = new Date()): Promise<string> {
   if (!modoDemo()) throw new ErroPermissao();
   if (!ehContaDemo(email)) throw new ErroNegocio("CONTA_DEMO_INVALIDA", "Esta não é uma conta de demonstração.");
-  const [u] = await db.select().from(usuarios).where(eq(usuarios.email, normalizarEmail(email)));
+  const u = await db.colecao(usuarios).buscar((x) => x.email === normalizarEmail(email));
   if (!u || !u.ativo)
     throw new ErroNegocio("DEMO_SEM_DADOS", "Os dados de demonstração ainda não foram criados. Tente de novo em alguns minutos.");
   return abrirSessao(u.id, agora);
@@ -169,17 +158,14 @@ export async function entrarDemonstracao(email: string, agora: Date = new Date()
 // Cria uma sessão e devolve o token para o cookie.
 export async function abrirSessao(usuarioId: string, agora: Date = new Date()): Promise<string> {
   const token = randomBytes(32).toString("base64url");
-  await db.insert(sessoes).values({ tokenHash: hashDoToken(token), usuarioId, ultimoUso: agora });
+  await db.colecao(sessoes).inserir({ tokenHash: hashDoToken(token), usuarioId, ultimoUso: agora });
   return token;
 }
 
 // Lista as permissões de um perfil.
 export async function permissoesDoPerfil(perfilId: string, acessoTotal: boolean): Promise<Set<Permissao>> {
   if (acessoTotal) return new Set(PERMISSOES);
-  const linhas = await db
-    .select({ permissao: perfilPermissoes.permissao })
-    .from(perfilPermissoes)
-    .where(eq(perfilPermissoes.perfilId, perfilId));
+  const linhas = await db.colecao(perfilPermissoes).listar((l) => l.perfilId === perfilId);
   const validas = new Set<string>(PERMISSOES);
   return new Set(linhas.map((l) => l.permissao).filter((p): p is Permissao => validas.has(p)));
 }
@@ -190,30 +176,28 @@ export async function atorDaSessao(
   agora: Date = new Date(),
 ): Promise<(Ator & { trocarSenha: boolean }) | null> {
   const tokenHash = hashDoToken(token);
-  const [s] = await db
-    .select({
-      usuarioId: usuarios.id,
-      nome: usuarios.nome,
-      email: usuarios.email,
-      ativo: usuarios.ativo,
-      trocarSenha: usuarios.trocarSenha,
-      perfilId: perfis.id,
-      acessoTotal: perfis.acessoTotal,
-      ultimoUso: sessoes.ultimoUso,
-    })
-    .from(sessoes)
-    .innerJoin(usuarios, eq(usuarios.id, sessoes.usuarioId))
-    .innerJoin(perfis, eq(perfis.id, usuarios.perfilId))
-    .where(eq(sessoes.tokenHash, tokenHash));
-  if (!s) return null;
+  const sessao = await db.colecao(sessoes).buscar((x) => x.tokenHash === tokenHash);
+  const u = sessao && (await db.colecao(usuarios).buscar(sessao.usuarioId));
+  const perfil = u && (await db.colecao(perfis).buscar(u.perfilId));
+  if (!sessao || !u || !perfil) return null;
+  const s = {
+    usuarioId: u.id,
+    nome: u.nome,
+    email: u.email,
+    ativo: u.ativo,
+    trocarSenha: u.trocarSenha,
+    perfilId: perfil.id,
+    acessoTotal: perfil.acessoTotal,
+    ultimoUso: sessao.ultimoUso,
+  };
 
   const ocioso = agora.getTime() - s.ultimoUso.getTime();
   if (!s.ativo || ocioso > SESSAO_OCIOSA_MS) {
-    await db.delete(sessoes).where(eq(sessoes.tokenHash, tokenHash));
+    await db.colecao(sessoes).remover((x) => x.tokenHash === tokenHash);
     return null;
   }
   if (ocioso > ATUALIZAR_USO_MS)
-    await db.update(sessoes).set({ ultimoUso: agora }).where(eq(sessoes.tokenHash, tokenHash));
+    await db.colecao(sessoes).atualizar((x) => x.tokenHash === tokenHash, { ultimoUso: agora });
 
   const permissoes = await permissoesDoPerfil(s.perfilId, s.acessoTotal);
   if (modoDemo() && ehContaDemo(s.email)) for (const p of BLOQUEADAS_NA_DEMO) permissoes.delete(p);
@@ -222,14 +206,15 @@ export async function atorDaSessao(
 
 // Encerra uma sessão, como no botão Sair.
 export async function encerrarSessao(token: string): Promise<void> {
-  await db.delete(sessoes).where(eq(sessoes.tokenHash, hashDoToken(token)));
+  const tokenHash = hashDoToken(token);
+  await db.colecao(sessoes).remover((x) => x.tokenHash === tokenHash);
 }
 
 // Troca a senha do usuário e encerra todas as suas sessões.
 export async function trocarSenha(ator: Ator, atual: string, nova: string): Promise<void> {
   validarSenha(nova, "nova");
   if (atual === nova) throw new ErroValidacao({ nova: "A nova senha precisa ser diferente." });
-  const [u] = await db.select().from(usuarios).where(eq(usuarios.id, ator.usuarioId));
+  const u = await db.colecao(usuarios).buscar(ator.usuarioId);
   if (!u) throw new ErroNaoEncontrado("Usuário");
   // Na demonstração pública, um visitante não pode trancar a conta para o próximo.
   if (modoDemo() && ehContaDemo(u.email))
@@ -237,9 +222,9 @@ export async function trocarSenha(ator: Ator, atual: string, nova: string): Prom
   if (!(await verificarSenha(u.senhaHash, atual)))
     throw new ErroNegocio("SENHA_ATUAL_INCORRETA", "A senha atual está incorreta.");
   const senhaHash = await gerarHashSenha(nova);
-  await db.transaction(async (tx) => {
-    await tx.update(usuarios).set({ senhaHash, trocarSenha: false }).where(eq(usuarios.id, u.id));
-    await tx.delete(sessoes).where(eq(sessoes.usuarioId, u.id));
+  await db.transacao(async (tx) => {
+    await tx.colecao(usuarios).atualizar(u.id, { senhaHash, trocarSenha: false });
+    await tx.colecao(sessoes).remover((x) => x.usuarioId === u.id);
     await registrarAuditoria(tx, {
       ator,
       acao: "usuario.troca_senha",

@@ -7,7 +7,6 @@ import { ErroValidacao } from "@/lib/erros";
 import { contarPerfis, contarUsuarios, ultimaAuditoria } from "@testes/apoio/ajudantes";
 import { limparBanco } from "@testes/apoio/db";
 import { atorCom } from "@testes/apoio/fabricas";
-import { eq } from "drizzle-orm";
 import { usuarios } from "@/modules/acesso/schema";
 import { verificarSenha } from "@/modules/acesso/senha";
 import { instalar, registrarAuditoria } from "@/modules/acesso/service";
@@ -19,7 +18,7 @@ describe("instalar", () => {
     await instalar({ nome: "A", email: "A@X.com ", senha: "senhasegura1" });
     expect(await contarPerfis()).toBe(5);
     expect(await contarUsuarios()).toBe(1);
-    const [u] = await db.select().from(usuarios).where(eq(usuarios.email, "a@x.com"));
+    const u = (await db.colecao(usuarios).buscar((x) => x.email === "a@x.com"))!;
     expect(await verificarSenha(u.senhaHash, "senhasegura1")).toBe(true);
   });
 
@@ -28,7 +27,7 @@ describe("instalar", () => {
     await instalar({ nome: "A", email: "a@x.com", senha: "outrasenha123" });
     expect(await contarPerfis()).toBe(5);
     expect(await contarUsuarios()).toBe(1);
-    const [u] = await db.select().from(usuarios);
+    const [u] = await db.colecao(usuarios).listar();
     expect(await verificarSenha(u.senhaHash, "senhasegura1")).toBe(true);
   });
 

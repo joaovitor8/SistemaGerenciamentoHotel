@@ -1,0 +1,44 @@
+[
+  {
+    "documento": "MG-12.345.678",
+    "nascimento": "1983-04-10",
+    "hospedagemId": "c263cc01-aac5-468a-a0b2-81c4506231a5",
+    "nome": "Roberto Ferreira",
+    "id": "ce6e7012-d651-4428-83fa-d3b96da9210b"
+  },
+  {
+    "documento": null,
+    "nascimento": "2015-02-20",
+    "hospedagemId": "c263cc01-aac5-468a-a0b2-81c4506231a5",
+    "nome": "Sofia Ferreira",
+    "id": "2a8032a7-6147-4119-8d69-73ea77f329a7"
+  },
+  {
+    "documento": null,
+    "nascimento": "2018-09-05",
+    "hospedagemId": "c263cc01-aac5-468a-a0b2-81c4506231a5",
+    "nome": "Pedro Ferreira",
+    "id": "a479089f-a777-4aff-9119-726ec8459496"
+  },
+  {
+    "documento": "PR-9.876.543",
+    "nascimento": null,
+    "hospedagemId": "617e55a4-abee-40b8-8b92-540528b1c00e",
+    "nome": "Gustavo Castro",
+    "id": "7ce58dd9-fa42-4e25-91b9-fd57f6afbc27"
+  },
+  {
+    "documento": "US-77441122",
+    "nascimento": null,
+    "hospedagemId": "2acc1926-56b8-4f4b-9e1c-5e8eace62c3b",
+    "nome": "Laura Smith",
+    "id": "58896e70-681b-4712-bc28-4c5fc4f71fce"
+  },
+  {
+    "documento": "SC-4.567.890",
+    "nascimento": "1986-03-03",
+    "hospedagemId": "4fd40ef3-9d74-4866-9131-3841742b3ab1",
+    "nome": "Marcelo Souza",
+    "id": "cfca5670-bf6a-4559-9914-d39ae69758d9"
+  }
+]

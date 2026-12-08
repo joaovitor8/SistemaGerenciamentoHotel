@@ -1,0 +1,66 @@
+[
+  {
+    "checkinEm": "2026-12-03T17:41:02.184Z",
+    "checkinPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "checkoutEm": "2026-12-05T17:41:02.245Z",
+    "checkoutPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "reservaId": "9c6138c9-5748-4d72-923c-d63a883611af",
+    "id": "c263cc01-aac5-468a-a0b2-81c4506231a5"
+  },
+  {
+    "checkinEm": "2026-11-25T17:41:02.292Z",
+    "checkinPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "checkoutEm": "2026-11-28T17:41:02.325Z",
+    "checkoutPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "reservaId": "06ce7743-ef72-4101-be42-4ba61313dde9",
+    "id": "36faec04-f932-48f1-a7eb-a59c6f5dd4ee"
+  },
+  {
+    "checkinEm": "2026-11-30T17:41:02.352Z",
+    "checkinPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "checkoutEm": "2026-12-02T17:41:02.382Z",
+    "checkoutPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "reservaId": "0fb6c51f-9b63-447a-a5f1-165ebbcdad21",
+    "id": "617e55a4-abee-40b8-8b92-540528b1c00e"
+  },
+  {
+    "checkinEm": "2026-10-25T17:41:02.409Z",
+    "checkinPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "checkoutEm": "2026-10-29T17:41:02.437Z",
+    "checkoutPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "reservaId": "b661cbd2-eab4-4a75-a834-af1819a27e5a",
+    "id": "2acc1926-56b8-4f4b-9e1c-5e8eace62c3b"
+  },
+  {
+    "checkinEm": "2026-11-22T17:41:02.466Z",
+    "checkinPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "checkoutEm": "2026-11-23T17:41:02.485Z",
+    "checkoutPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "reservaId": "13501529-3893-4d02-bd5c-86f10beb212a",
+    "id": "fc6e011a-561a-455d-bece-27398d3391c8"
+  },
+  {
+    "checkinEm": "2026-12-07T17:41:02.667Z",
+    "checkinPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "checkoutEm": null,
+    "checkoutPor": null,
+    "reservaId": "2959a9d1-8393-4c9c-ada6-5cd3313d3afc",
+    "id": "4fd40ef3-9d74-4866-9131-3841742b3ab1"
+  },
+  {
+    "checkinEm": "2026-12-06T17:41:02.704Z",
+    "checkinPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "checkoutEm": null,
+    "checkoutPor": null,
+    "reservaId": "76db0b1f-e012-49cf-9e48-0accb962f63f",
+    "id": "c13ca3f4-f193-4543-9a71-8ec1dac85f38"
+  },
+  {
+    "checkinEm": "2026-12-06T17:41:02.735Z",
+    "checkinPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "checkoutEm": null,
+    "checkoutPor": null,
+    "reservaId": "966257cd-ff43-49a7-b285-1471166fb256",
+    "id": "67832966-e51c-4cb2-ab9b-fcdba80fd5eb"
+  }
+]

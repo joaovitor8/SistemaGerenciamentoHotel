@@ -1,7 +1,6 @@
 // O que é: testes de estornos de pagamento.
 // Onde é usado: "npm run test:int".
 
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { hojeBrasil } from "@/lib/datas";
@@ -37,7 +36,7 @@ describe("estornarPagamento", () => {
     ).rejects.toBeInstanceOf(ErroValidacao);
     expect((await resumoDaConta(db, r.id)).pago).toBe(4000);
     expect(await ultimaAuditoria()).toMatchObject({ acao: "pagamento.estorno" });
-    const [original] = await db.select().from(pagamentos).where(eq(pagamentos.id, p.id));
+    const original = (await db.colecao(pagamentos).buscar(p.id))!;
     expect(original.valor).toBe(10000);
   });
 
@@ -66,13 +65,13 @@ describe("estornarPagamento", () => {
 
   it("crédito: só total, cancela as pendentes e mantém as recebidas", async () => {
     const cred = await novoPagamento({ forma: "cartao_credito", valor: 10000, parcelas: 2 });
-    const doCredito = await db.select().from(parcelas).where(eq(parcelas.pagamentoId, cred.id));
+    const doCredito = await db.colecao(parcelas).listar((x) => x.pagamentoId === cred.id);
     await baixarParcelas(ger, { ids: [doCredito[0].id], recebidaEm: hojeBrasil() });
     await expect(
       estornarPagamento(ger, { pagamentoId: cred.id, valor: 100, motivo: "x", chaveIdempotencia: "estorno-9" }),
     ).rejects.toMatchObject({ codigo: "ESTORNO_PARCIAL_CREDITO" });
     await estornarPagamento(ger, { pagamentoId: cred.id, motivo: "x", chaveIdempotencia: "estorno-10" });
-    const depois = await db.select().from(parcelas).where(eq(parcelas.pagamentoId, cred.id));
+    const depois = await db.colecao(parcelas).listar((x) => x.pagamentoId === cred.id);
     expect(depois.find((p) => p.id === doCredito[0].id)!.situacao).toBe("recebida");
     expect(depois.find((p) => p.id === doCredito[1].id)!.situacao).toBe("cancelada");
   });
@@ -88,9 +87,9 @@ describe("estornarPagamento", () => {
     const cred = await novoPagamento({ forma: "cartao_credito", valor: 10000, parcelas: 1 });
     const estorno = await estornarPagamento(ger, { pagamentoId: cred.id, valor: 2500, motivo: "x", chaveIdempotencia: "estorno-avista" });
     expect(estorno.valor).toBe(-2500);
-    const [parcela] = await db.select().from(parcelas).where(eq(parcelas.pagamentoId, cred.id));
+    const [parcela] = await db.colecao(parcelas).listar((x) => x.pagamentoId === cred.id);
     expect(parcela).toMatchObject({ situacao: "pendente", bruto: 7500 });
     await estornarPagamento(ger, { pagamentoId: cred.id, motivo: "x", chaveIdempotencia: "estorno-avista-2" });
-    expect((await db.select().from(parcelas).where(eq(parcelas.pagamentoId, cred.id)))[0].situacao).toBe("cancelada");
+    expect((await db.colecao(parcelas).listar((x) => x.pagamentoId === cred.id))[0].situacao).toBe("cancelada");
   });
 });

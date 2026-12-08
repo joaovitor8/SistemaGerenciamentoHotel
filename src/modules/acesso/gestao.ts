@@ -2,10 +2,8 @@
 // Onde é usado: telas e ações em src/app/(painel)/admin/usuarios, perfis e auditoria.
 
 import { randomBytes } from "node:crypto";
-import { and, count, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { db, type Db, type Transacao } from "@/lib/db";
+import { db, ErroUnico, type Db, type Transacao } from "@/lib/db";
 import { ErroNaoEncontrado, ErroNegocio } from "@/lib/erros";
 import { validar } from "@/lib/validacao";
 import { PERMISSOES, type Permissao } from "./permissoes";
@@ -26,10 +24,9 @@ function novaSenhaTemporaria(): string {
   return randomBytes(12).toString("base64url");
 }
 
-// Diz se o erro do banco foi de valor repetido.
+// Diz se o erro foi de valor repetido.
 function ehUnicidade(erro: unknown): boolean {
-  const e = erro as { code?: string; cause?: { code?: string } };
-  return (e.code ?? e.cause?.code) === "23505";
+  return erro instanceof ErroUnico;
 }
 
 // Impede mexer em algo com mais permissões do que a pessoa tem.
@@ -43,7 +40,7 @@ function exigirAcessoSuficiente(ator: Ator, permissoes: Iterable<Permissao>): vo
 
 // Busca o perfil e confere se a pessoa pode usá-lo. Devolve o perfil.
 async function exigirPodeUsarPerfil(tx: Db, ator: Ator, perfilId: string) {
-  const [perfil] = await tx.select().from(perfis).where(eq(perfis.id, perfilId));
+  const perfil = await tx.colecao(perfis).buscar(perfilId);
   if (!perfil) throw new ErroNaoEncontrado("Perfil");
   exigirAcessoSuficiente(ator, await permissoesDoPerfil(perfil.id, perfil.acessoTotal));
   return perfil;
@@ -51,28 +48,21 @@ async function exigirPodeUsarPerfil(tx: Db, ator: Ator, perfilId: string) {
 
 // Busca o usuário e confere se a pessoa pode gerenciá-lo.
 async function exigirPodeGerenciarUsuario(tx: Db, ator: Ator, usuarioId: string) {
-  const [alvo] = await tx.select().from(usuarios).where(eq(usuarios.id, usuarioId));
+  const alvo = await tx.colecao(usuarios).buscar(usuarioId);
   if (!alvo) throw new ErroNaoEncontrado("Usuário");
   const perfil = await exigirPodeUsarPerfil(tx, ator, alvo.perfilId);
   return { alvo, perfil };
 }
 
 // Impede que o sistema fique sem nenhum administrador ativo.
-// Trava o perfil para dois administradores não se removerem ao mesmo tempo.
+// As transações rodam uma por vez, então dois administradores não se removem ao mesmo tempo.
 async function garantirOutroAdministrador(tx: Transacao, usuarioId: string): Promise<void> {
-  const [alvo] = await tx
-    .select({ acessoTotal: perfis.acessoTotal, perfilId: perfis.id, ativo: usuarios.ativo })
-    .from(usuarios)
-    .innerJoin(perfis, eq(perfis.id, usuarios.perfilId))
-    .where(eq(usuarios.id, usuarioId));
+  const alvo = await tx.colecao(usuarios).buscar(usuarioId);
   if (!alvo) throw new ErroNaoEncontrado("Usuário");
-  if (!alvo.acessoTotal || !alvo.ativo) return;
-  await tx.select({ id: perfis.id }).from(perfis).where(eq(perfis.id, alvo.perfilId)).for("update");
-  const [{ n }] = await tx
-    .select({ n: count() })
-    .from(usuarios)
-    .innerJoin(perfis, eq(perfis.id, usuarios.perfilId))
-    .where(and(eq(perfis.acessoTotal, true), eq(usuarios.ativo, true), ne(usuarios.id, usuarioId)));
+  const totais = new Set((await tx.colecao(perfis).listar((p) => p.acessoTotal)).map((p) => p.id));
+  if (!totais.has(alvo.perfilId) || !alvo.ativo) return;
+  const n = (await tx.colecao(usuarios).listar((u) => totais.has(u.perfilId) && u.ativo && u.id !== usuarioId))
+    .length;
   if (n === 0)
     throw new ErroNegocio(
       "ULTIMO_ADMIN",
@@ -90,12 +80,9 @@ export async function criarUsuario(
   const senhaTemporaria = novaSenhaTemporaria();
   const senhaHash = await gerarHashSenha(senhaTemporaria);
   try {
-    const id = await db.transaction(async (tx) => {
+    const id = await db.transacao(async (tx) => {
       await exigirPodeUsarPerfil(tx, ator, dados.perfilId);
-      const [u] = await tx
-        .insert(usuarios)
-        .values({ ...dados, senhaHash, trocarSenha: true })
-        .returning({ id: usuarios.id });
+      const u = await tx.colecao(usuarios).inserir({ ...dados, senhaHash, trocarSenha: true });
       await registrarAuditoria(tx, {
         ator,
         acao: "usuario.criado",
@@ -127,7 +114,7 @@ export async function atualizarUsuario(
     }),
     entrada,
   );
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     const { alvo, perfil } = await exigirPodeGerenciarUsuario(tx, ator, dados.id);
     let perfilNovo = perfil;
     if (dados.perfilId && dados.perfilId !== alvo.perfilId) {
@@ -135,7 +122,7 @@ export async function atualizarUsuario(
       if (!perfilNovo.acessoTotal) await garantirOutroAdministrador(tx, dados.id);
     }
     const nome = dados.nome ?? alvo.nome;
-    await tx.update(usuarios).set({ nome, perfilId: perfilNovo.id }).where(eq(usuarios.id, dados.id));
+    await tx.colecao(usuarios).atualizar(dados.id, { nome, perfilId: perfilNovo.id });
     await registrarAuditoria(tx, {
       ator,
       acao: "usuario.atualizado",
@@ -150,11 +137,11 @@ export async function atualizarUsuario(
 // Desativa um usuário e encerra suas sessões.
 export async function desativarUsuario(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "usuarios.gerenciar");
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await exigirPodeGerenciarUsuario(tx, ator, id);
     await garantirOutroAdministrador(tx, id);
-    await tx.update(usuarios).set({ ativo: false }).where(eq(usuarios.id, id));
-    await tx.delete(sessoes).where(eq(sessoes.usuarioId, id));
+    await tx.colecao(usuarios).atualizar(id, { ativo: false });
+    await tx.colecao(sessoes).remover((s) => s.usuarioId === id);
     await registrarAuditoria(tx, {
       ator,
       acao: "usuario.desativado",
@@ -167,12 +154,9 @@ export async function desativarUsuario(ator: Ator, id: string): Promise<void> {
 // Libera de novo o acesso de um usuário desativado.
 export async function reativarUsuario(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "usuarios.gerenciar");
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await exigirPodeGerenciarUsuario(tx, ator, id);
-    await tx
-      .update(usuarios)
-      .set({ ativo: true, tentativasFalhas: 0, bloqueadoAte: null })
-      .where(eq(usuarios.id, id));
+    await tx.colecao(usuarios).atualizar(id, { ativo: true, tentativasFalhas: 0, bloqueadoAte: null });
     await registrarAuditoria(tx, {
       ator,
       acao: "usuario.reativado",
@@ -187,13 +171,12 @@ export async function gerarSenhaTemporaria(ator: Ator, id: string): Promise<stri
   exigirPermissao(ator, "usuarios.gerenciar");
   const senha = novaSenhaTemporaria();
   const senhaHash = await gerarHashSenha(senha);
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await exigirPodeGerenciarUsuario(tx, ator, id);
     await tx
-      .update(usuarios)
-      .set({ senhaHash, trocarSenha: true, tentativasFalhas: 0, bloqueadoAte: null })
-      .where(eq(usuarios.id, id));
-    await tx.delete(sessoes).where(eq(sessoes.usuarioId, id));
+      .colecao(usuarios)
+      .atualizar(id, { senhaHash, trocarSenha: true, tentativasFalhas: 0, bloqueadoAte: null });
+    await tx.colecao(sessoes).remover((s) => s.usuarioId === id);
     await registrarAuditoria(tx, {
       ator,
       acao: "usuario.senha_temporaria",
@@ -207,25 +190,24 @@ export async function gerarSenhaTemporaria(ator: Ator, id: string): Promise<stri
 // Lista os usuários com o nome do perfil.
 export async function listarUsuarios(ator: Ator) {
   exigirPermissao(ator, "usuarios.gerenciar");
-  return db
-    .select({
-      id: usuarios.id,
-      nome: usuarios.nome,
-      email: usuarios.email,
-      ativo: usuarios.ativo,
-      perfilId: usuarios.perfilId,
-      perfil: perfis.nome,
-    })
-    .from(usuarios)
-    .innerJoin(perfis, eq(perfis.id, usuarios.perfilId))
-    .orderBy(usuarios.nome);
+  const nomePerfil = new Map((await db.colecao(perfis).listar()).map((p) => [p.id, p.nome]));
+  return (await db.colecao(usuarios).listar((u) => nomePerfil.has(u.perfilId)))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+    .map((u) => ({
+      id: u.id,
+      nome: u.nome,
+      email: u.email,
+      ativo: u.ativo,
+      perfilId: u.perfilId,
+      perfil: nomePerfil.get(u.perfilId)!,
+    }));
 }
 
 // Lista os perfis com suas permissões.
 export async function listarPerfis(ator: Ator) {
   if (!ator.permissoes.has("perfis.gerenciar")) exigirPermissao(ator, "usuarios.gerenciar");
-  const lista = await db.select().from(perfis).orderBy(perfis.nome);
-  const linhas = await db.select().from(perfilPermissoes);
+  const lista = (await db.colecao(perfis).listar()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const linhas = await db.colecao(perfilPermissoes).listar();
   return lista.map((p) => ({
     ...p,
     permissoes: linhas.filter((l) => l.perfilId === p.id).map((l) => l.permissao as Permissao),
@@ -247,32 +229,25 @@ export async function salvarPerfil(
     entrada,
   );
   try {
-    return await db.transaction(async (tx) => {
+    return await db.transacao(async (tx) => {
       exigirAcessoSuficiente(ator, dados.permissoes);
       let perfilId = dados.id;
       let antes: { nome: string; permissoes: Permissao[] } | undefined;
       if (perfilId) {
-        const [atual] = await tx.select().from(perfis).where(eq(perfis.id, perfilId));
+        const atual = await tx.colecao(perfis).buscar(perfilId);
         if (!atual) throw new ErroNaoEncontrado("Perfil");
         if (atual.sistema)
           throw new ErroNegocio("PERFIL_SISTEMA", "O perfil Administrador não pode ser alterado.");
         const permissoesAntes = await permissoesDoPerfil(atual.id, atual.acessoTotal);
         exigirAcessoSuficiente(ator, permissoesAntes);
         antes = { nome: atual.nome, permissoes: [...permissoesAntes] };
-        await tx.update(perfis).set({ nome: dados.nome }).where(eq(perfis.id, perfilId));
-        await tx.delete(perfilPermissoes).where(eq(perfilPermissoes.perfilId, perfilId));
+        await tx.colecao(perfis).atualizar(perfilId, { nome: dados.nome });
+        await tx.colecao(perfilPermissoes).remover((l) => l.perfilId === perfilId);
       } else {
-        const [novo] = await tx
-          .insert(perfis)
-          .values({ nome: dados.nome })
-          .returning({ id: perfis.id });
-        perfilId = novo.id;
+        perfilId = (await tx.colecao(perfis).inserir({ nome: dados.nome })).id;
       }
       const id = perfilId;
-      if (dados.permissoes.length > 0)
-        await tx
-          .insert(perfilPermissoes)
-          .values(dados.permissoes.map((permissao) => ({ perfilId: id, permissao })));
+      for (const permissao of dados.permissoes) await tx.colecao(perfilPermissoes).inserir({ perfilId: id, permissao });
       await registrarAuditoria(tx, {
         ator,
         acao: "perfil.salvo",
@@ -293,16 +268,17 @@ export async function salvarPerfil(
 // Exclui um perfil que não esteja em uso.
 export async function excluirPerfil(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "perfis.gerenciar");
-  await db.transaction(async (tx) => {
-    const [atual] = await tx.select().from(perfis).where(eq(perfis.id, id));
+  await db.transacao(async (tx) => {
+    const atual = await tx.colecao(perfis).buscar(id);
     if (!atual) throw new ErroNaoEncontrado("Perfil");
     if (atual.sistema)
       throw new ErroNegocio("PERFIL_SISTEMA", "O perfil Administrador não pode ser excluído.");
     exigirAcessoSuficiente(ator, await permissoesDoPerfil(atual.id, atual.acessoTotal));
-    const [{ n }] = await tx.select({ n: count() }).from(usuarios).where(eq(usuarios.perfilId, id));
+    const n = (await tx.colecao(usuarios).listar((u) => u.perfilId === id)).length;
     if (n > 0)
       throw new ErroNegocio("PERFIL_EM_USO", "Este perfil está em uso. Mude os usuários antes.");
-    await tx.delete(perfis).where(eq(perfis.id, id));
+    await tx.colecao(perfis).remover(id);
+    await tx.colecao(perfilPermissoes).remover((l) => l.perfilId === id);
     await registrarAuditoria(tx, {
       ator,
       acao: "perfil.excluido",
@@ -319,40 +295,36 @@ export async function listarAuditoria(
   filtros: { entidade?: string; usuarioId?: string; de?: Date; ate?: Date; pagina: number },
 ) {
   exigirPermissao(ator, "auditoria.ver");
-  const onde = and(
-    filtros.entidade ? eq(auditoria.entidade, filtros.entidade) : undefined,
-    filtros.usuarioId ? eq(auditoria.usuarioId, filtros.usuarioId) : undefined,
-    filtros.de ? gte(auditoria.criadoEm, filtros.de) : undefined,
-    filtros.ate ? lte(auditoria.criadoEm, filtros.ate) : undefined,
-  );
-  const [{ total }] = await db.select({ total: count() }).from(auditoria).where(onde);
-  const alvoUsuario = alias(usuarios, "alvo_usuario");
-  const alvoPerfil = alias(perfis, "alvo_perfil");
-  const itens = await db
-    .select({
-      id: auditoria.id,
-      acao: auditoria.acao,
-      entidade: auditoria.entidade,
-      entidadeId: auditoria.entidadeId,
-      antes: auditoria.antes,
-      depois: auditoria.depois,
-      criadoEm: auditoria.criadoEm,
-      usuario: usuarios.nome,
-      alvo: sql<string | null>`coalesce(${alvoUsuario.nome}, ${alvoPerfil.nome})`,
-    })
-    .from(auditoria)
-    .leftJoin(usuarios, eq(usuarios.id, auditoria.usuarioId))
-    .leftJoin(
-      alvoUsuario,
-      and(eq(auditoria.entidade, "usuario"), eq(auditoria.entidadeId, sql`${alvoUsuario.id}::text`)),
-    )
-    .leftJoin(
-      alvoPerfil,
-      and(eq(auditoria.entidade, "perfil"), eq(auditoria.entidadeId, sql`${alvoPerfil.id}::text`)),
-    )
-    .where(onde)
-    .orderBy(desc(auditoria.criadoEm))
-    .limit(PAGINA)
-    .offset((filtros.pagina - 1) * PAGINA);
+  const filtradas = await db
+    .colecao(auditoria)
+    .listar(
+      (a) =>
+        (!filtros.entidade || a.entidade === filtros.entidade) &&
+        (!filtros.usuarioId || a.usuarioId === filtros.usuarioId) &&
+        (!filtros.de || a.criadoEm >= filtros.de) &&
+        (!filtros.ate || a.criadoEm <= filtros.ate),
+    );
+  const total = filtradas.length;
+  const nomeUsuario = new Map((await db.colecao(usuarios).listar()).map((u) => [u.id, u.nome]));
+  const nomePerfil = new Map((await db.colecao(perfis).listar()).map((p) => [p.id, p.nome]));
+  // Mais recentes primeiro; empate fica com o gravado por último.
+  const itens = filtradas
+    .reverse()
+    .sort((a, b) => b.criadoEm.getTime() - a.criadoEm.getTime())
+    .slice((filtros.pagina - 1) * PAGINA, filtros.pagina * PAGINA)
+    .map((a) => ({
+      id: a.id,
+      acao: a.acao,
+      entidade: a.entidade,
+      entidadeId: a.entidadeId,
+      antes: a.antes,
+      depois: a.depois,
+      criadoEm: a.criadoEm,
+      usuario: (a.usuarioId && nomeUsuario.get(a.usuarioId)) ?? null,
+      alvo:
+        (a.entidade === "usuario" ? nomeUsuario.get(a.entidadeId) : undefined) ??
+        (a.entidade === "perfil" ? nomePerfil.get(a.entidadeId) : undefined) ??
+        null,
+    }));
   return { itens, total };
 }

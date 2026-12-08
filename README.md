@@ -14,7 +14,7 @@ Sistema web de recepção para pousadas e hotéis: reservas, check-in e check-ou
 
 ## O que ele faz
 
-- **Mapa de reservas** por quarto e dia, com reserva em um clique e bloqueio de venda dupla, inclusive com dois salvamentos ao mesmo tempo (restrição de exclusão no PostgreSQL).
+- **Mapa de reservas** por quarto e dia, com reserva em um clique e bloqueio de venda dupla, inclusive com dois salvamentos ao mesmo tempo (as gravações passam uma de cada vez, com trava entre processos).
 - **Estadia completa:** check-in com acompanhantes, conta com extras e descontos, check-out que manda o quarto para a limpeza.
 - **Pagamentos:** dinheiro, PIX, débito e crédito parcelado, com parcelas previstas, taxa da maquininha, estornos e proteção contra clique duplo.
 - **Caixa por turno:** sangria, reforço, despesas da gaveta e fechamento com a diferença entre o esperado e o contado.
@@ -33,11 +33,11 @@ Com `DEMO=1`, o endereço principal mostra a página de apresentação para quem
 | Parte | Escolha |
 |---|---|
 | Aplicação | Next.js 16 (App Router, Server Components e Server Actions), React 19, TypeScript |
-| Banco | PostgreSQL 17 com Drizzle ORM; regras de concorrência no banco (restrições de exclusão, travas por linha, chaves de idempotência) |
+| Dados | Arquivos JSON, um por coleção (pasta `dados/`), com transações, trava entre processos, gravação atômica e chaves de idempotência; feito para trocar depois por um banco NoSQL |
 | Validação | Zod em toda entrada do servidor |
 | Interface | Tailwind CSS 4, Radix (diálogos), PDF com @react-pdf, QR Code |
-| Testes | Vitest (unitários e integração com PostgreSQL real) e Playwright (navegador) |
-| Produção | Docker Compose, Caddy (HTTPS automático), backup diário com `pg_dump` criptografado por `age` e enviado com `rclone` |
+| Testes | Vitest (unitários e integração gravando arquivos de verdade) e Playwright (navegador) |
+| Produção | `npm start` (Next.js), backup diário da pasta de dados criptografado por `age` e enviado com `rclone` |
 
 Arquitetura em módulos por assunto (`src/modules/reservas`, `cobranca`, `caixa`, `qrcode`, `lgpd`...). Cada módulo só é alterado pelo próprio serviço, e todo serviço confere a permissão antes de validar e gravar. Detalhes em `docs/superpowers/specs/2026-11-04-sistema-gerenciamento-hotel-design.md`.
 
@@ -45,20 +45,18 @@ Arquitetura em módulos por assunto (`src/modules/reservas`, `cobranca`, `caixa`
 
 | Pasta | Conteúdo |
 |---|---|
-| `src/` | O sistema: telas (`app`), regras de negócio (`modules`), componentes (`ui`), utilitários e banco (`lib`) |
+| `src/` | O sistema: telas (`app`), regras de negócio (`modules`), componentes (`ui`), utilitários e dados (`lib`) |
 | `testes/` | Testes unitários, de integração, de navegador e arquivos de apoio |
-| `infra/` | Docker, Compose, HTTPS, deploy e backup |
+| `infra/` | Scripts de backup e restauração da pasta de dados |
 | `docs/` | Especificação, planos, guias de operação e manual do usuário |
 
 ## Desenvolvimento
 
-Requer Node 24 e Docker.
+Requer Node 24. Os dados ficam na pasta `dados/` (definida por `DADOS_DIR` no `.env`), fora do Git.
 
 ```bash
 cp .env.example .env
-docker compose -f infra/docker-compose.dev.yml up -d
 npm ci
-npm run db:migrar
 ADMIN_NOME="Admin" ADMIN_EMAIL="admin@exemplo.com" ADMIN_SENHA="troque-esta-senha" npm run instalar
 npm run seed:homologacao   # dados fictícios para ver o sistema cheio
 npm run dev
@@ -73,13 +71,16 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Os testes de integração e de navegador usam o banco da porta 5433, e não devem rodar ao mesmo tempo. O backup e a restauração têm testes próprios em `infra/backup/teste-backup.sh` e `infra/backup/teste-restauracao.sh`.
+Os testes de integração e de navegador usam pastas de dados próprias, na pasta temporária do sistema (nunca a `dados/` de desenvolvimento).
 
 ## Produção
 
-O passo a passo completo está em `docs/operacao/deploy.md`, e o de backup em `docs/operacao/restauracao.md`.
-Em resumo: copie `infra/.env.prod.example` para `infra/.env` no servidor, preencha os valores e rode:
+Num servidor com Node 24, na pasta do projeto:
 
 ```bash
-sh infra/deploy.sh
+npm ci
+npm run build
+DADOS_DIR=/caminho/dos/dados APP_URL=https://seu-dominio npm start
 ```
+
+Na primeira vez, crie os perfis e o administrador com `npm run instalar` (com `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA`, como no desenvolvimento). Use um proxy com HTTPS na frente do `npm start`. O backup da pasta de dados está em `docs/operacao/restauracao.md`.

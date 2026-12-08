@@ -1,29 +1,25 @@
-// O que é: as tabelas de hospedagens (check-in e check-out) e acompanhantes.
-// Onde é usado: hospedagens/service.ts e "npm run db:gerar".
+// O que é: as coleções de hospedagens e acompanhantes (arquivos dados/<nome>.json).
+// Onde é usado: hospedagens/service.ts, relatorios e lgpd.
 
-import { date, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { reservas } from "@/modules/reservas/schema";
+import { colecao } from "@/lib/db/colecao";
 
-// Uma estadia de fato: começa no check-in e termina no check-out. Uma por reserva.
-export const hospedagens = pgTable("hospedagens", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  reservaId: uuid("reserva_id")
-    .notNull()
-    .unique()
-    .references(() => reservas.id),
-  checkinEm: timestamp("checkin_em", { withTimezone: true }).notNull().defaultNow(),
-  checkinPor: uuid("checkin_por"),
-  checkoutEm: timestamp("checkout_em", { withTimezone: true }),
-  checkoutPor: uuid("checkout_por"),
+export const hospedagens = colecao<{
+  id: string;
+  reservaId: string;
+  checkinEm: Date;
+  checkinPor: string | null;
+  checkoutEm: Date | null;
+  checkoutPor: string | null;
+}>("hospedagens", {
+  datas: ["checkinEm", "checkoutEm"],
+  padroes: () => ({ checkinEm: new Date(), checkinPor: null, checkoutEm: null, checkoutPor: null }),
+  unicos: [{ nome: "hospedagens_reserva_id_unique", campos: ["reservaId"] }],
 });
 
-// Pessoas que acompanham o titular na hospedagem.
-export const hospedagemAcompanhantes = pgTable("hospedagem_acompanhantes", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  hospedagemId: uuid("hospedagem_id")
-    .notNull()
-    .references(() => hospedagens.id, { onDelete: "cascade" }),
-  nome: text("nome").notNull(),
-  documento: text("documento"),
-  nascimento: date("nascimento"),
-});
+export const hospedagemAcompanhantes = colecao<{
+  id: string;
+  hospedagemId: string;
+  nome: string;
+  documento: string | null;
+  nascimento: string | null;
+}>("hospedagem_acompanhantes", { padroes: () => ({ documento: null, nascimento: null }) });

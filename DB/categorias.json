@@ -1,0 +1,34 @@
+[
+  {
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.013Z",
+    "nome": "Standard",
+    "capacidade": 2,
+    "valorBase": 22000,
+    "id": "111a1ecf-5990-4ff8-8698-0c3659090279"
+  },
+  {
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.018Z",
+    "nome": "Superior vista mar",
+    "capacidade": 3,
+    "valorBase": 32000,
+    "id": "b1824a18-afcc-4508-88be-b608c8ae79f7"
+  },
+  {
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.023Z",
+    "nome": "Suíte Luxo",
+    "capacidade": 2,
+    "valorBase": 45000,
+    "id": "56612b23-9dd0-4c17-82ae-f7e897e139f9"
+  },
+  {
+    "ativa": true,
+    "criadoEm": "2026-12-08T17:41:02.028Z",
+    "nome": "Família",
+    "capacidade": 4,
+    "valorBase": 38000,
+    "id": "a1e38b06-baed-4e14-b64d-e2ea9ce0359c"
+  }
+]

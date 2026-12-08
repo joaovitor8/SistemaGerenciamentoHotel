@@ -1,7 +1,6 @@
 // O que é: testes dos problemas apontados na revisão da fase 3 e das permissões que faltavam.
 // Onde é usado: "npm run test:int".
 
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { adicionarDias, hojeBrasil } from "@/lib/datas";
@@ -49,8 +48,8 @@ beforeEach(limparBanco);
 // Faz a hospedagem parecer ter começado antes e já ter passado da saída prevista.
 async function atrasar(reserva: { id: string; alocacaoId: string }) {
   const periodo = { entrada: adicionarDias(hoje, -3), saida: adicionarDias(hoje, -1) };
-  await db.update(reservas).set(periodo).where(eq(reservas.id, reserva.id));
-  await db.update(alocacoes).set(periodo).where(eq(alocacoes.id, reserva.alocacaoId));
+  await db.colecao(reservas).atualizar(reserva.id, periodo);
+  await db.colecao(alocacoes).atualizar(reserva.alocacaoId, periodo);
 }
 
 describe("check-out com saída atrasada", () => {

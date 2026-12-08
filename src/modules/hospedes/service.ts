@@ -1,9 +1,9 @@
 // O que é: cadastro, busca e consulta de documentos de hóspedes.
 // Onde é usado: telas em src/app/(painel)/hospedes. Nas próximas fases, também em reservas.
 
-import { and, count, eq, ilike, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db, type Db } from "@/lib/db";
+import { normalizarBusca } from "@/lib/busca";
+import { db, ErroUnico, type Db, type DocDe } from "@/lib/db";
 import { hojeBrasil } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroNegocio } from "@/lib/erros";
 import { validar } from "@/lib/validacao";
@@ -34,7 +34,7 @@ export type DadosHospede = {
 };
 
 // Hóspede como aparece nas telas, sempre com o documento mascarado.
-export type Hospede = Omit<typeof hospedes.$inferSelect, "cpf" | "passaporte"> & {
+export type Hospede = Omit<DocDe<typeof hospedes>, "cpf" | "passaporte"> & {
   cpf: string | null;
   passaporte: string | null;
 };
@@ -88,7 +88,7 @@ const esquemaHospede = z.object({
 });
 
 // Troca o documento completo pela versão mascarada.
-function paraTela(linha: typeof hospedes.$inferSelect): Hospede {
+function paraTela(linha: DocDe<typeof hospedes>): Hospede {
   return {
     ...linha,
     cpf: linha.cpf && mascararDocumento(linha.cpf),
@@ -99,10 +99,7 @@ function paraTela(linha: typeof hospedes.$inferSelect): Hospede {
 // Lança CPF_DUPLICADO se outro hóspede já usa o CPF.
 async function garantirCPFLivre(tx: Db, cpf: string | null, ignorarId?: string): Promise<void> {
   if (!cpf) return;
-  const [dono] = await tx
-    .select({ id: hospedes.id })
-    .from(hospedes)
-    .where(and(eq(hospedes.cpf, cpf), ignorarId ? ne(hospedes.id, ignorarId) : undefined));
+  const dono = await tx.colecao(hospedes).buscar((h) => h.cpf === cpf && h.id !== ignorarId);
   if (dono)
     throw new ErroNegocio(
       "CPF_DUPLICADO",
@@ -111,16 +108,15 @@ async function garantirCPFLivre(tx: Db, cpf: string | null, ignorarId?: string):
     );
 }
 
-// Diz se o erro do banco foi de valor repetido.
+// Diz se o erro foi de valor repetido.
 function ehUnicidade(erro: unknown): boolean {
-  const e = erro as { code?: string; cause?: { code?: string } };
-  return (e.code ?? e.cause?.code) === "23505";
+  return erro instanceof ErroUnico;
 }
 
 // Busca a linha completa do hóspede, ou lança ErroNaoEncontrado.
 async function linhaDoHospede(tx: Db, id: string) {
   if (!z.uuid().safeParse(id).success) throw new ErroNaoEncontrado("Hóspede");
-  const [linha] = await tx.select().from(hospedes).where(eq(hospedes.id, id));
+  const linha = await tx.colecao(hospedes).buscar(id);
   if (!linha) throw new ErroNaoEncontrado("Hóspede");
   return linha;
 }
@@ -130,10 +126,9 @@ export async function criarHospede(ator: Ator, dados: DadosHospede): Promise<Hos
   exigirPermissao(ator, "hospedes.editar");
   const valores = validar(esquemaHospede, dados);
   try {
-    return await db.transaction(async (tx) => {
+    return await db.transacao(async (tx) => {
       await garantirCPFLivre(tx, valores.cpf);
-      const [linha] = await tx.insert(hospedes).values(valores).returning();
-      return paraTela(linha);
+      return paraTela(await tx.colecao(hospedes).inserir(valores));
     });
   } catch (erro) {
     if (ehUnicidade(erro)) await garantirCPFLivre(db, valores.cpf);
@@ -152,9 +147,9 @@ export async function atualizarHospede(ator: Ator, id: string, dados: DadosHospe
     passaporte: valores.passaporte ?? atual.passaporte,
   };
   try {
-    await db.transaction(async (tx) => {
+    await db.transacao(async (tx) => {
       await garantirCPFLivre(tx, mudancas.cpf, id);
-      await tx.update(hospedes).set(mudancas).where(eq(hospedes.id, id));
+      await tx.colecao(hospedes).atualizar(id, mudancas);
     });
   } catch (erro) {
     if (ehUnicidade(erro)) await garantirCPFLivre(db, mudancas.cpf, id);
@@ -175,36 +170,24 @@ export async function buscarHospedes(
 ): Promise<{ itens: Hospede[]; total: number }> {
   exigirPermissao(ator, "hospedes.ver");
   const texto = filtro.termo.trim();
-  // Os acentos saem aqui, para o padrão chegar ao banco sem passar por unaccent.
-  const semAcento = texto.normalize("NFD").replace(/\p{Diacritic}/gu, "");
-  const padrao = `%${semAcento.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const padrao = normalizarBusca(texto);
   const digitos = normalizarCPF(texto);
   const pareceCPF = digitos.length >= 3 && /^[\d.\-\s]+$/.test(texto);
   // Sem a permissão de ver documento, só o documento completo encontra o hóspede.
   // A busca por pedaços permitiria descobrir o número inteiro aos poucos.
   const documentoParcial = ator.permissoes.has("hospedes.ver_documento");
-  const onde = texto
-    ? or(
-        sql`unaccent(${hospedes.nome}) ilike ${padrao}`,
-        documentoParcial
-          ? ilike(hospedes.passaporte, padrao)
-          : eq(hospedes.passaporte, texto.toUpperCase()),
-        pareceCPF
-          ? documentoParcial
-            ? ilike(hospedes.cpf, `%${digitos}%`)
-            : eq(hospedes.cpf, digitos)
-          : undefined,
-      )
-    : undefined;
-  const [{ total }] = await db.select({ total: count() }).from(hospedes).where(onde);
-  const linhas = await db
-    .select()
-    .from(hospedes)
-    .where(onde)
-    .orderBy(sql`unaccent(lower(${hospedes.nome}))`)
-    .limit(HOSPEDES_POR_PAGINA)
-    .offset((Math.max(1, Math.floor(filtro.pagina)) - 1) * HOSPEDES_POR_PAGINA);
-  return { itens: linhas.map(paraTela), total };
+  const encontra = (h: DocDe<typeof hospedes>) =>
+    !texto ||
+    normalizarBusca(h.nome).includes(padrao) ||
+    (documentoParcial
+      ? h.passaporte !== null && normalizarBusca(h.passaporte).includes(padrao)
+      : h.passaporte === texto.toUpperCase()) ||
+    (pareceCPF && (documentoParcial ? (h.cpf ?? "").includes(digitos) : h.cpf === digitos));
+  const todas = (await db.colecao(hospedes).listar(encontra)).sort((a, b) =>
+    normalizarBusca(a.nome).localeCompare(normalizarBusca(b.nome), "pt-BR"),
+  );
+  const inicio = (Math.max(1, Math.floor(filtro.pagina)) - 1) * HOSPEDES_POR_PAGINA;
+  return { itens: todas.slice(inicio, inicio + HOSPEDES_POR_PAGINA).map(paraTela), total: todas.length };
 }
 
 // Mostra o documento completo e registra quem viu na auditoria.
@@ -234,43 +217,38 @@ export async function obterNomeHospede(tx: Db, id: string): Promise<string> {
   return (await linhaDoHospede(tx, id)).nome;
 }
 
-// Cadastro completo, com documento, travado até o fim da transação. Usado pela LGPD (exportar e anonimizar).
+// Cadastro completo, com documento. Usado pela LGPD (exportar e anonimizar), dentro da transação dela.
 export async function travarHospede(tx: Db, id: string) {
-  if (!z.uuid().safeParse(id).success) throw new ErroNaoEncontrado("Hóspede");
-  const [linha] = await tx.select().from(hospedes).where(eq(hospedes.id, id)).for("update");
-  if (!linha) throw new ErroNaoEncontrado("Hóspede");
-  return linha;
+  return linhaDoHospede(tx, id);
 }
 
 // Hóspedes ainda não anonimizados, com a data do cadastro. Usado pela lista de elegíveis da LGPD.
-export function hospedesNaoAnonimizados(tx: Db) {
-  return tx
-    .select({ id: hospedes.id, nome: hospedes.nome, criadoEm: hospedes.criadoEm })
-    .from(hospedes)
-    .where(isNull(hospedes.anonimizadoEm));
+export async function hospedesNaoAnonimizados(tx: Db) {
+  return (await tx.colecao(hospedes).listar((h) => h.anonimizadoEm === null)).map(({ id, nome, criadoEm }) => ({
+    id,
+    nome,
+    criadoEm,
+  }));
 }
 
 // Troca os dados pessoais por "Hóspede anonimizado" e vazios. Chamado pela LGPD, na transação dela.
 export async function apagarDadosPessoais(tx: Db, id: string): Promise<void> {
-  await tx
-    .update(hospedes)
-    .set({
-      nome: "Hóspede anonimizado",
-      cpf: null,
-      passaporte: null,
-      nascimento: null,
-      sexo: null,
-      profissao: null,
-      telefone: null,
-      email: null,
-      cep: null,
-      endereco: null,
-      cidade: null,
-      uf: null,
-      pais: null,
-      procedencia: null,
-      destino: null,
-      anonimizadoEm: new Date(),
-    })
-    .where(eq(hospedes.id, id));
+  await tx.colecao(hospedes).atualizar(id, {
+    nome: "Hóspede anonimizado",
+    cpf: null,
+    passaporte: null,
+    nascimento: null,
+    sexo: null,
+    profissao: null,
+    telefone: null,
+    email: null,
+    cep: null,
+    endereco: null,
+    cidade: null,
+    uf: null,
+    pais: null,
+    procedencia: null,
+    destino: null,
+    anonimizadoEm: new Date(),
+  });
 }

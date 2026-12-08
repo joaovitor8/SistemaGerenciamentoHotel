@@ -2,9 +2,9 @@
 // Onde é usado: telas de mapa e reservas, hospedagens/service.ts e, depois, cobrança e QR Code.
 // Consultas de tela leem as tabelas de hóspedes e quartos só para mostrar nomes (sem alterar).
 
-import { and, asc, count, desc, eq, gt, gte, ilike, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db, type Db } from "@/lib/db";
+import { normalizarBusca } from "@/lib/busca";
+import { db, type Db, type DocDe } from "@/lib/db";
 import { adicionarDias, ehDataValida, formatarData, hojeBrasil, noitesEntre, type DataISO } from "@/lib/datas";
 import { ErroNaoEncontrado, ErroNegocio } from "@/lib/erros";
 import { validar } from "@/lib/validacao";
@@ -12,7 +12,7 @@ import { exigirPermissao, registrarAuditoria, type Ator } from "@/modules/acesso
 import { hospedes } from "@/modules/hospedes/schema";
 import { obterNomeHospede } from "@/modules/hospedes/service";
 import { categorias, quartos } from "@/modules/quartos/schema";
-import { marcarEmLimpeza, obterCategoria, obterQuarto, VALOR_MAXIMO } from "@/modules/quartos/service";
+import { marcarEmLimpeza, obterCategoria, obterQuarto, ordemDeQuarto, VALOR_MAXIMO } from "@/modules/quartos/service";
 import { calcularNoites } from "@/modules/tarifas/service";
 import { alocar, desativarAlocacao, moverAlocacao, obterAlocacao } from "./alocacoes";
 import { transicaoValida, type SituacaoReserva } from "./rules";
@@ -21,7 +21,7 @@ import { alocacoes, reservaNoites, reservas } from "./schema";
 export const RESERVAS_POR_PAGINA = 50;
 const MAXIMO_NOITES = 365;
 
-export type Reserva = typeof reservas.$inferSelect;
+export type Reserva = DocDe<typeof reservas>;
 
 const data = (mensagem: string) => z.string().refine(ehDataValida, mensagem);
 
@@ -79,10 +79,9 @@ export async function exigirQuartoParaHospedes(tx: Db, quartoId: string, numeroH
 
 // Lança QUARTO_OCUPADO se outro hóspede ainda está no quarto (por exemplo, com saída atrasada).
 export async function exigirQuartoDesocupado(tx: Db, quartoId: string, numero: string, reservaId: string) {
-  const [outra] = await tx
-    .select({ id: reservas.id, saida: reservas.saida })
-    .from(reservas)
-    .where(and(eq(reservas.quartoId, quartoId), eq(reservas.situacao, "em_hospedagem"), ne(reservas.id, reservaId)));
+  const outra = await tx
+    .colecao(reservas)
+    .buscar((r) => r.quartoId === quartoId && r.situacao === "em_hospedagem" && r.id !== reservaId);
   if (outra)
     throw new ErroNegocio(
       "QUARTO_OCUPADO",
@@ -109,7 +108,7 @@ export async function criarReserva(
   const dados = validar(esquemaReserva, entrada);
   if (dados.entrada < hojeBrasil())
     throw new ErroNegocio("ENTRADA_NO_PASSADO", "A entrada não pode ser antes de hoje.");
-  return tx.transaction(async (t) => {
+  return tx.transacao(async (t) => {
     await obterNomeHospede(t, dados.titularId);
     const { categoria } = await exigirQuartoParaHospedes(t, dados.quartoId, dados.numeroHospedes);
     const noites = await calcularNoites(t, categoria.id, dados.entrada, dados.saida);
@@ -119,11 +118,8 @@ export async function criarReserva(
       saida: dados.saida,
       tipo: "reserva",
     });
-    const [reserva] = await t
-      .insert(reservas)
-      .values({ ...dados, alocacaoId: alocacao.id })
-      .returning();
-    await t.insert(reservaNoites).values(noites.map((n) => ({ reservaId: reserva.id, ...n })));
+    const reserva = await t.colecao(reservas).inserir({ ...dados, alocacaoId: alocacao.id });
+    for (const n of noites) await t.colecao(reservaNoites).inserir({ reservaId: reserva.id, ...n });
     return reserva;
   });
 }
@@ -131,28 +127,26 @@ export async function criarReserva(
 // Busca a linha da reserva sem checar permissão, ou lança ErroNaoEncontrado.
 export async function obterReservaInterna(tx: Db, id: string): Promise<Reserva> {
   if (!z.uuid().safeParse(id).success) throw new ErroNaoEncontrado("Reserva");
-  const [reserva] = await tx.select().from(reservas).where(eq(reservas.id, id));
+  const reserva = await tx.colecao(reservas).buscar(id);
   if (!reserva) throw new ErroNaoEncontrado("Reserva");
   return reserva;
 }
 
 // Lista o valor de cada noite da reserva, em ordem de data.
 export async function obterNoites(tx: Db, reservaId: string): Promise<{ data: DataISO; valor: number }[]> {
-  return tx
-    .select({ data: reservaNoites.data, valor: reservaNoites.valor })
-    .from(reservaNoites)
-    .where(eq(reservaNoites.reservaId, reservaId))
-    .orderBy(asc(reservaNoites.data));
+  return (await tx.colecao(reservaNoites).listar((n) => n.reservaId === reservaId))
+    .sort((a, b) => a.data.localeCompare(b.data))
+    .map(({ data, valor }) => ({ data, valor }));
 }
 
 // Passa uma reserva pendente para confirmada.
 export async function confirmarReserva(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "reservas.editar");
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await travarReserva(tx, id);
     const reserva = await obterReservaInterna(tx, id);
     exigirTransicao(reserva.situacao, "confirmada");
-    await tx.update(reservas).set({ situacao: "confirmada" }).where(eq(reservas.id, id));
+    await tx.colecao(reservas).atualizar(id, { situacao: "confirmada" });
   });
 }
 
@@ -160,15 +154,12 @@ export async function confirmarReserva(ator: Ator, id: string): Promise<void> {
 export async function obterReserva(ator: Ator, id: string, tx: Db = db) {
   exigirPermissao(ator, "reservas.ver");
   const reserva = await obterReservaInterna(tx, id);
-  const [titular] = await tx
-    .select({ id: hospedes.id, nome: hospedes.nome })
-    .from(hospedes)
-    .where(eq(hospedes.id, reserva.titularId));
-  const [quarto] = await tx
-    .select({ id: quartos.id, numero: quartos.numero, categoria: categorias.nome, capacidade: categorias.capacidade })
-    .from(quartos)
-    .innerJoin(categorias, eq(categorias.id, quartos.categoriaId))
-    .where(eq(quartos.id, reserva.quartoId));
+  // A reserva sempre aponta para um hóspede e um quarto existentes (não se apagam).
+  const h = (await tx.colecao(hospedes).buscar(reserva.titularId))!;
+  const titular = { id: h.id, nome: h.nome };
+  const q = (await tx.colecao(quartos).buscar(reserva.quartoId))!;
+  const c = (await tx.colecao(categorias).buscar(q.categoriaId))!;
+  const quarto = { id: q.id, numero: q.numero, categoria: c.nome, capacidade: c.capacidade };
   const noites = await obterNoites(tx, id);
   return {
     ...reserva,
@@ -188,42 +179,37 @@ export async function listarReservas(
 ) {
   exigirPermissao(ator, "reservas.ver");
   const termo = filtro.termo?.trim();
-  const padrao = termo
-    ? `%${termo.normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-    : undefined;
-  const onde = and(
-    filtro.situacao ? eq(reservas.situacao, filtro.situacao) : undefined,
-    filtro.de ? gte(reservas.saida, filtro.de) : undefined,
-    filtro.ate ? lt(reservas.entrada, filtro.ate) : undefined,
-    padrao ? or(sql`unaccent(${hospedes.nome}) ilike ${padrao}`, ilike(quartos.numero, padrao)) : undefined,
-  );
-  const consulta = () =>
-    db
-      .select({
-        id: reservas.id,
-        entrada: reservas.entrada,
-        saida: reservas.saida,
-        situacao: reservas.situacao,
-        numeroHospedes: reservas.numeroHospedes,
-        titular: hospedes.nome,
-        quarto: quartos.numero,
-      })
-      .from(reservas)
-      .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-      .innerJoin(quartos, eq(quartos.id, reservas.quartoId))
-      .where(onde);
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(reservas)
-    .innerJoin(hospedes, eq(hospedes.id, reservas.titularId))
-    .innerJoin(quartos, eq(quartos.id, reservas.quartoId))
-    .where(onde);
+  const padrao = termo ? normalizarBusca(termo) : undefined;
+  const nomes = new Map((await db.colecao(hospedes).listar()).map((h) => [h.id, h.nome]));
+  const numeros = new Map((await db.colecao(quartos).listar()).map((q) => [q.id, q.numero]));
+  const todas = (
+    await db
+      .colecao(reservas)
+      .listar(
+        (r) =>
+          nomes.has(r.titularId) &&
+          numeros.has(r.quartoId) &&
+          (!filtro.situacao || r.situacao === filtro.situacao) &&
+          (!filtro.de || r.saida >= filtro.de) &&
+          (!filtro.ate || r.entrada < filtro.ate) &&
+          (!padrao ||
+            normalizarBusca(nomes.get(r.titularId)!).includes(padrao) ||
+            normalizarBusca(numeros.get(r.quartoId)!).includes(padrao)),
+      )
+  ).sort((a, b) => b.entrada.localeCompare(a.entrada) || a.id.localeCompare(b.id));
   const pagina = Math.max(1, Math.floor(filtro.pagina));
-  const itens = await consulta()
-    .orderBy(desc(reservas.entrada), asc(reservas.id))
-    .limit(RESERVAS_POR_PAGINA)
-    .offset((pagina - 1) * RESERVAS_POR_PAGINA);
-  return { itens, total };
+  const itens = todas
+    .slice((pagina - 1) * RESERVAS_POR_PAGINA, pagina * RESERVAS_POR_PAGINA)
+    .map((r) => ({
+      id: r.id,
+      entrada: r.entrada,
+      saida: r.saida,
+      situacao: r.situacao,
+      numeroHospedes: r.numeroHospedes,
+      titular: nomes.get(r.titularId)!,
+      quarto: numeros.get(r.quartoId)!,
+    }));
+  return { itens, total: todas.length };
 }
 
 export type BlocoMapa = {
@@ -246,39 +232,33 @@ export async function mapaReservas(
   fim: DataISO,
 ): Promise<{ quartos: LinhaMapa[] }> {
   exigirPermissao(ator, "reservas.ver");
-  const linhas = await db
-    .select({ quartoId: quartos.id, numero: quartos.numero, categoria: categorias.nome })
-    .from(quartos)
-    .innerJoin(categorias, eq(categorias.id, quartos.categoriaId))
-    .where(eq(quartos.ativo, true))
-    .orderBy(sql`length(${quartos.numero})`, asc(quartos.numero));
-  const ids = linhas.map((l) => l.quartoId);
-  const blocos = ids.length
-    ? await db
-        .select({
-          quartoId: alocacoes.quartoId,
-          alocacaoId: alocacoes.id,
-          tipo: alocacoes.tipo,
-          entrada: alocacoes.entrada,
-          saida: alocacoes.saida,
-          motivo: alocacoes.motivo,
-          reservaId: reservas.id,
-          situacao: reservas.situacao,
-          titular: hospedes.nome,
-        })
-        .from(alocacoes)
-        .leftJoin(reservas, eq(reservas.alocacaoId, alocacoes.id))
-        .leftJoin(hospedes, eq(hospedes.id, reservas.titularId))
-        .where(
-          and(
-            inArray(alocacoes.quartoId, ids),
-            eq(alocacoes.ativa, true),
-            lt(alocacoes.entrada, fim),
-            sql`${alocacoes.saida} > ${inicio}::date`,
-          ),
-        )
-        .orderBy(asc(alocacoes.entrada))
-    : [];
+  const nomeCategoria = new Map((await db.colecao(categorias).listar()).map((c) => [c.id, c.nome]));
+  const linhas = (await db.colecao(quartos).listar((q) => q.ativo && nomeCategoria.has(q.categoriaId)))
+    .sort(ordemDeQuarto)
+    .map((q) => ({ quartoId: q.id, numero: q.numero, categoria: nomeCategoria.get(q.categoriaId)! }));
+  const ids = new Set(linhas.map((l) => l.quartoId));
+  const porAlocacao = new Map((await db.colecao(reservas).listar()).map((r) => [r.alocacaoId, r]));
+  const nomes = new Map((await db.colecao(hospedes).listar()).map((h) => [h.id, h.nome]));
+  const blocos = (
+    await db
+      .colecao(alocacoes)
+      .listar((a) => ids.has(a.quartoId) && a.ativa && a.entrada < fim && a.saida > inicio)
+  )
+    .sort((a, b) => a.entrada.localeCompare(b.entrada))
+    .map((a) => {
+      const r = porAlocacao.get(a.id);
+      return {
+        quartoId: a.quartoId,
+        alocacaoId: a.id,
+        tipo: a.tipo,
+        entrada: a.entrada,
+        saida: a.saida,
+        motivo: a.motivo,
+        reservaId: r?.id ?? null,
+        situacao: r?.situacao ?? null,
+        titular: (r && nomes.get(r.titularId)) ?? null,
+      };
+    });
   return {
     quartos: linhas.map((l) => ({
       ...l,
@@ -298,11 +278,9 @@ export async function mapaReservas(
   };
 }
 
-// Trava a linha da reserva até o fim da transação, para duas ações não colidirem.
+// Confere que a reserva existe. Duas ações não colidem porque as transações rodam uma por vez.
 export async function travarReserva(tx: Db, id: string): Promise<void> {
-  if (!z.uuid().safeParse(id).success) throw new ErroNaoEncontrado("Reserva");
-  const linhas = await tx.select({ id: reservas.id }).from(reservas).where(eq(reservas.id, id)).for("update");
-  if (linhas.length === 0) throw new ErroNaoEncontrado("Reserva");
+  await obterReservaInterna(tx, id);
 }
 
 const ALTERAVEIS: SituacaoReserva[] = ["pendente", "confirmada", "em_hospedagem"];
@@ -318,21 +296,15 @@ const motivo = z.string().trim().min(1, "Informe o motivo.").max(500, "Use até 
 // Acerta as noites gravadas para o novo período: mantém as que ficam, calcula as novas e apaga as que saem.
 async function ajustarNoitesAoPeriodo(tx: Db, reserva: Reserva, entrada: DataISO, saida: DataISO) {
   await tx
-    .delete(reservaNoites)
-    .where(
-      and(
-        eq(reservaNoites.reservaId, reserva.id),
-        or(lt(reservaNoites.data, entrada), gte(reservaNoites.data, saida)),
-      ),
-    );
+    .colecao(reservaNoites)
+    .remover((n) => n.reservaId === reserva.id && (n.data < entrada || n.data >= saida));
   const existentes = new Set((await obterNoites(tx, reserva.id)).map((n) => n.data));
   const faltando = noitesEntre(entrada, saida).filter((d) => !existentes.has(d));
   if (faltando.length === 0) return;
   const quarto = await obterQuarto(tx, reserva.quartoId);
   const calculadas = await calcularNoites(tx, quarto.categoriaId, entrada, saida);
-  await tx
-    .insert(reservaNoites)
-    .values(calculadas.filter((n) => faltando.includes(n.data)).map((n) => ({ reservaId: reserva.id, ...n })));
+  for (const n of calculadas.filter((c) => faltando.includes(c.data)))
+    await tx.colecao(reservaNoites).inserir({ reservaId: reserva.id, ...n });
 }
 
 // Muda as datas. Com o hóspede no quarto, só a saída muda (prorrogar).
@@ -356,7 +328,7 @@ export async function alterarDatas(
       }),
     entrada,
   );
-  await tx.transaction(async (t) => {
+  await tx.transacao(async (t) => {
     await travarReserva(t, dados.reservaId);
     const reserva = await obterReservaInterna(t, dados.reservaId);
     exigirAlteravel(reserva);
@@ -376,10 +348,7 @@ export async function alterarDatas(
     const inicioAlocacao = reserva.situacao === "em_hospedagem" ? alocacao.entrada : dados.entrada;
     await moverAlocacao(t, alocacao.id, { quartoId: reserva.quartoId, entrada: inicioAlocacao, saida: dados.saida });
     await ajustarNoitesAoPeriodo(t, reserva, dados.entrada, dados.saida);
-    await t
-      .update(reservas)
-      .set({ entrada: dados.entrada, saida: dados.saida })
-      .where(eq(reservas.id, reserva.id));
+    await t.colecao(reservas).atualizar(reserva.id, { entrada: dados.entrada, saida: dados.saida });
   });
 }
 
@@ -390,7 +359,7 @@ export async function trocarQuarto(
   tx: Db = db,
 ): Promise<void> {
   exigirPermissao(ator, "reservas.editar");
-  await tx.transaction(async (t) => {
+  await tx.transacao(async (t) => {
     await travarReserva(t, entrada.reservaId);
     const reserva = await obterReservaInterna(t, entrada.reservaId);
     exigirAlteravel(reserva);
@@ -413,7 +382,7 @@ export async function trocarQuarto(
       throw new ErroNegocio("SAIDA_NO_PASSADO", "Prorrogue a estadia antes de trocar de quarto.");
     await moverAlocacao(t, alocacao.id, { quartoId: entrada.quartoId, entrada: inicio, saida: reserva.saida });
     if (hospedado) await marcarEmLimpeza(t, reserva.quartoId);
-    await t.update(reservas).set({ quartoId: entrada.quartoId }).where(eq(reservas.id, reserva.id));
+    await t.colecao(reservas).atualizar(reserva.id, { quartoId: entrada.quartoId });
   });
 }
 
@@ -436,18 +405,13 @@ export async function ajustarValorNoite(
     }),
     entrada,
   );
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await travarReserva(tx, dados.reservaId);
     exigirAlteravel(await obterReservaInterna(tx, dados.reservaId));
-    const [noite] = await tx
-      .select()
-      .from(reservaNoites)
-      .where(and(eq(reservaNoites.reservaId, dados.reservaId), eq(reservaNoites.data, dados.data)));
+    const daNoite = (n: { reservaId: string; data: string }) => n.reservaId === dados.reservaId && n.data === dados.data;
+    const noite = await tx.colecao(reservaNoites).buscar(daNoite);
     if (!noite) throw new ErroNegocio("NOITE_INEXISTENTE", "Esta noite não faz parte da reserva.");
-    await tx
-      .update(reservaNoites)
-      .set({ valor: dados.valor })
-      .where(and(eq(reservaNoites.reservaId, dados.reservaId), eq(reservaNoites.data, dados.data)));
+    await tx.colecao(reservaNoites).atualizar(daNoite, { valor: dados.valor });
     await registrarAuditoria(tx, {
       ator,
       acao: "reserva.ajuste_valor",
@@ -469,10 +433,7 @@ async function encerrarSemHospedagem(
 ) {
   exigirTransicao(reserva.situacao, situacao);
   await desativarAlocacao(tx, reserva.alocacaoId);
-  await tx
-    .update(reservas)
-    .set({ situacao, motivoEncerramento: motivoTexto, encerradaEm: new Date() })
-    .where(eq(reservas.id, reserva.id));
+  await tx.colecao(reservas).atualizar(reserva.id, { situacao, motivoEncerramento: motivoTexto, encerradaEm: new Date() });
   await registrarAuditoria(tx, {
     ator,
     acao: situacao === "cancelada" ? "reserva.cancelada" : "reserva.nao_compareceu",
@@ -486,7 +447,7 @@ async function encerrarSemHospedagem(
 export async function cancelarReserva(ator: Ator, entrada: { reservaId: string; motivo: string }): Promise<void> {
   exigirPermissao(ator, "reservas.cancelar");
   const dados = validar(z.object({ reservaId: z.string(), motivo }), entrada);
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await travarReserva(tx, dados.reservaId);
     await encerrarSemHospedagem(tx, ator, await obterReservaInterna(tx, dados.reservaId), "cancelada", dados.motivo);
   });
@@ -495,7 +456,7 @@ export async function cancelarReserva(ator: Ator, entrada: { reservaId: string; 
 // Marca que o hóspede não veio. Só vale a partir do dia da entrada.
 export async function marcarNaoCompareceu(ator: Ator, reservaId: string): Promise<void> {
   exigirPermissao(ator, "reservas.cancelar");
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await travarReserva(tx, reservaId);
     const reserva = await obterReservaInterna(tx, reservaId);
     if (hojeBrasil() < reserva.entrada)
@@ -523,7 +484,7 @@ export async function criarBloqueio(
   );
   if (dados.inicio < hojeBrasil())
     throw new ErroNegocio("INICIO_NO_PASSADO", "O bloqueio não pode começar antes de hoje.");
-  return db.transaction(async (tx) => {
+  return db.transacao(async (tx) => {
     await obterQuarto(tx, dados.quartoId);
     return alocar(tx, {
       quartoId: dados.quartoId,
@@ -539,12 +500,12 @@ export async function criarBloqueio(
 export async function encerrarBloqueio(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "quartos.bloquear");
   if (!z.uuid().safeParse(id).success) throw new ErroNaoEncontrado("Bloqueio");
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     const alocacao = await obterAlocacao(tx, id);
     if (!alocacao || alocacao.tipo !== "bloqueio" || !alocacao.ativa) throw new ErroNaoEncontrado("Bloqueio");
     const hoje = hojeBrasil();
     if (alocacao.entrada < hoje && alocacao.saida > hoje)
-      await tx.update(alocacoes).set({ saida: hoje }).where(eq(alocacoes.id, id));
+      await tx.colecao(alocacoes).atualizar(id, { saida: hoje });
     else await desativarAlocacao(tx, id);
   });
 }
@@ -555,19 +516,24 @@ export async function alocacoesFuturas(
   tx: Db,
   filtro: { quartoId: string } | { categoriaId: string },
 ): Promise<{ reservaId: string; entrada: DataISO }[]> {
-  return tx
-    .select({ reservaId: reservas.id, entrada: reservas.entrada })
-    .from(reservas)
-    .innerJoin(quartos, eq(quartos.id, reservas.quartoId))
-    .where(
-      and(
-        inArray(reservas.situacao, ALTERAVEIS),
-        // Hóspede ainda no quarto conta mesmo depois da saída prevista.
-        or(gt(reservas.saida, hojeBrasil()), eq(reservas.situacao, "em_hospedagem")),
-        "quartoId" in filtro ? eq(reservas.quartoId, filtro.quartoId) : eq(quartos.categoriaId, filtro.categoriaId),
-      ),
-    )
-    .orderBy(asc(reservas.entrada));
+  const categoriaDoQuarto = new Map((await tx.colecao(quartos).listar()).map((q) => [q.id, q.categoriaId]));
+  const hoje = hojeBrasil();
+  return (
+    await tx
+      .colecao(reservas)
+      .listar(
+        (r) =>
+          categoriaDoQuarto.has(r.quartoId) &&
+          ALTERAVEIS.includes(r.situacao) &&
+          // Hóspede ainda no quarto conta mesmo depois da saída prevista.
+          (r.saida > hoje || r.situacao === "em_hospedagem") &&
+          ("quartoId" in filtro
+            ? r.quartoId === filtro.quartoId
+            : categoriaDoQuarto.get(r.quartoId) === filtro.categoriaId),
+      )
+  )
+    .sort((a, b) => a.entrada.localeCompare(b.entrada))
+    .map((r) => ({ reservaId: r.id, entrada: r.entrada }));
 }
 
 // Check-in: a reserva passa a "em hospedagem", com o número de pessoas que de fato chegaram.
@@ -576,19 +542,15 @@ export async function marcarEmHospedagem(tx: Db, id: string, numeroHospedes?: nu
   const reserva = await obterReservaInterna(tx, id);
   exigirTransicao(reserva.situacao, "em_hospedagem");
   await tx
-    .update(reservas)
-    .set({ situacao: "em_hospedagem", numeroHospedes: numeroHospedes ?? reserva.numeroHospedes })
-    .where(eq(reservas.id, id));
+    .colecao(reservas)
+    .atualizar(id, { situacao: "em_hospedagem", numeroHospedes: numeroHospedes ?? reserva.numeroHospedes });
 }
 
 // Check-out: a reserva passa a "concluída". Chamado por hospedagens/service.ts.
 export async function marcarConcluida(tx: Db, id: string): Promise<void> {
   const reserva = await obterReservaInterna(tx, id);
   exigirTransicao(reserva.situacao, "concluida");
-  await tx
-    .update(reservas)
-    .set({ situacao: "concluida", encerradaEm: new Date() })
-    .where(eq(reservas.id, id));
+  await tx.colecao(reservas).atualizar(id, { situacao: "concluida", encerradaEm: new Date() });
 }
 
 // Saída antecipada: libera o quarto a partir da nova saída. As noites não usadas saem da conta,
@@ -605,11 +567,8 @@ export async function encurtarEstadia(
   if (novaSaida > alocacao.entrada)
     await moverAlocacao(tx, alocacao.id, { quartoId: alocacao.quartoId, entrada: alocacao.entrada, saida: novaSaida });
   else await desativarAlocacao(tx, alocacao.id);
-  await tx.update(reservas).set({ saida: novaSaida }).where(eq(reservas.id, id));
-  if (!manterNoites)
-    await tx
-      .delete(reservaNoites)
-      .where(and(eq(reservaNoites.reservaId, id), gte(reservaNoites.data, novaSaida)));
+  await tx.colecao(reservas).atualizar(id, { saida: novaSaida });
+  if (!manterNoites) await tx.colecao(reservaNoites).remover((n) => n.reservaId === id && n.data >= novaSaida);
 }
 
 // Quando a reserva foi encerrada (check-out, cancelamento ou não comparecimento). Usado pelo QR Code.
@@ -622,11 +581,10 @@ export async function bloqueiosFuturos(
   ator: Ator,
 ): Promise<{ id: string; quartoId: string; inicio: DataISO; fim: DataISO; motivo: string | null }[]> {
   exigirPermissao(ator, "quartos.ver");
-  const linhas = await db
-    .select()
-    .from(alocacoes)
-    .where(and(eq(alocacoes.tipo, "bloqueio"), eq(alocacoes.ativa, true), gt(alocacoes.entrada, hojeBrasil())))
-    .orderBy(asc(alocacoes.entrada));
+  const hoje = hojeBrasil();
+  const linhas = (await db.colecao(alocacoes).listar((a) => a.tipo === "bloqueio" && a.ativa && a.entrada > hoje)).sort(
+    (a, b) => a.entrada.localeCompare(b.entrada),
+  );
   return linhas.map((b) => ({
     id: b.id,
     quartoId: b.quartoId,
@@ -637,23 +595,25 @@ export async function bloqueiosFuturos(
 }
 
 // Reservas em que a pessoa é titular, da mais antiga para a mais nova. Usado pela LGPD.
-export function reservasDoTitular(tx: Db, titularId: string) {
-  return tx.select().from(reservas).where(eq(reservas.titularId, titularId)).orderBy(asc(reservas.entrada));
+export async function reservasDoTitular(tx: Db, titularId: string) {
+  return (await tx.colecao(reservas).listar((r) => r.titularId === titularId)).sort((a, b) =>
+    a.entrada.localeCompare(b.entrada),
+  );
 }
 
 // Última saída de cada titular e se ele tem reserva em andamento. Usado pela lista de elegíveis da LGPD.
-export function ultimaSaidaPorTitular(tx: Db) {
-  return tx
-    .select({
-      titularId: reservas.titularId,
-      saida: sql<DataISO>`max(${reservas.saida})::text`,
-      emAndamento: sql<boolean>`bool_or(${reservas.situacao} in ('pendente', 'confirmada', 'em_hospedagem'))`,
-    })
-    .from(reservas)
-    .groupBy(reservas.titularId);
+export async function ultimaSaidaPorTitular(tx: Db) {
+  const porTitular = new Map<string, { titularId: string; saida: DataISO; emAndamento: boolean }>();
+  for (const r of await tx.colecao(reservas).listar()) {
+    const atual = porTitular.get(r.titularId) ?? { titularId: r.titularId, saida: r.saida, emAndamento: false };
+    if (r.saida > atual.saida) atual.saida = r.saida;
+    if (ALTERAVEIS.includes(r.situacao)) atual.emAndamento = true;
+    porTitular.set(r.titularId, atual);
+  }
+  return [...porTitular.values()];
 }
 
 // Apaga os textos livres das reservas do titular (observações e motivo do encerramento). Usado pela LGPD.
 export async function limparObservacoes(tx: Db, titularId: string): Promise<void> {
-  await tx.update(reservas).set({ observacoes: null, motivoEncerramento: null }).where(eq(reservas.titularId, titularId));
+  await tx.colecao(reservas).atualizar((r) => r.titularId === titularId, { observacoes: null, motivoEncerramento: null });
 }

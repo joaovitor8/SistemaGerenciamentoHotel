@@ -1,0 +1,212 @@
+[
+  {
+    "reservaId": "9c6138c9-5748-4d72-923c-d63a883611af",
+    "data": "2026-12-03",
+    "valor": 38000
+  },
+  {
+    "reservaId": "9c6138c9-5748-4d72-923c-d63a883611af",
+    "data": "2026-12-04",
+    "valor": 38000
+  },
+  {
+    "reservaId": "06ce7743-ef72-4101-be42-4ba61313dde9",
+    "data": "2026-11-25",
+    "valor": 22000
+  },
+  {
+    "reservaId": "06ce7743-ef72-4101-be42-4ba61313dde9",
+    "data": "2026-11-26",
+    "valor": 22000
+  },
+  {
+    "reservaId": "06ce7743-ef72-4101-be42-4ba61313dde9",
+    "data": "2026-11-27",
+    "valor": 22000
+  },
+  {
+    "reservaId": "0fb6c51f-9b63-447a-a5f1-165ebbcdad21",
+    "data": "2026-11-30",
+    "valor": 32000
+  },
+  {
+    "reservaId": "0fb6c51f-9b63-447a-a5f1-165ebbcdad21",
+    "data": "2026-12-01",
+    "valor": 32000
+  },
+  {
+    "reservaId": "b661cbd2-eab4-4a75-a834-af1819a27e5a",
+    "data": "2026-10-25",
+    "valor": 45000
+  },
+  {
+    "reservaId": "b661cbd2-eab4-4a75-a834-af1819a27e5a",
+    "data": "2026-10-26",
+    "valor": 45000
+  },
+  {
+    "reservaId": "b661cbd2-eab4-4a75-a834-af1819a27e5a",
+    "data": "2026-10-27",
+    "valor": 45000
+  },
+  {
+    "reservaId": "b661cbd2-eab4-4a75-a834-af1819a27e5a",
+    "data": "2026-10-28",
+    "valor": 45000
+  },
+  {
+    "reservaId": "13501529-3893-4d02-bd5c-86f10beb212a",
+    "data": "2026-11-22",
+    "valor": 22000
+  },
+  {
+    "reservaId": "a287634e-e097-48d4-b6de-dc065cbb3211",
+    "data": "2026-12-03",
+    "valor": 22000
+  },
+  {
+    "reservaId": "a287634e-e097-48d4-b6de-dc065cbb3211",
+    "data": "2026-12-04",
+    "valor": 22000
+  },
+  {
+    "reservaId": "08f884b0-3bcd-4d3d-98c7-e098769a3d5f",
+    "data": "2027-01-02",
+    "valor": 57600
+  },
+  {
+    "reservaId": "08f884b0-3bcd-4d3d-98c7-e098769a3d5f",
+    "data": "2027-01-03",
+    "valor": 57600
+  },
+  {
+    "reservaId": "08f884b0-3bcd-4d3d-98c7-e098769a3d5f",
+    "data": "2027-01-04",
+    "valor": 57600
+  },
+  {
+    "reservaId": "2959a9d1-8393-4c9c-ada6-5cd3313d3afc",
+    "data": "2026-12-07",
+    "valor": 22000
+  },
+  {
+    "reservaId": "2959a9d1-8393-4c9c-ada6-5cd3313d3afc",
+    "data": "2026-12-08",
+    "valor": 22000
+  },
+  {
+    "reservaId": "2959a9d1-8393-4c9c-ada6-5cd3313d3afc",
+    "data": "2026-12-09",
+    "valor": 22000
+  },
+  {
+    "reservaId": "76db0b1f-e012-49cf-9e48-0accb962f63f",
+    "data": "2026-12-06",
+    "valor": 32000
+  },
+  {
+    "reservaId": "76db0b1f-e012-49cf-9e48-0accb962f63f",
+    "data": "2026-12-07",
+    "valor": 32000
+  },
+  {
+    "reservaId": "966257cd-ff43-49a7-b285-1471166fb256",
+    "data": "2026-12-06",
+    "valor": 32000
+  },
+  {
+    "reservaId": "bd726a2b-5220-4c61-af98-bcf575dd71f2",
+    "data": "2026-12-08",
+    "valor": 45000
+  },
+  {
+    "reservaId": "bd726a2b-5220-4c61-af98-bcf575dd71f2",
+    "data": "2026-12-09",
+    "valor": 45000
+  },
+  {
+    "reservaId": "bd726a2b-5220-4c61-af98-bcf575dd71f2",
+    "data": "2026-12-10",
+    "valor": 45000
+  },
+  {
+    "reservaId": "bd726a2b-5220-4c61-af98-bcf575dd71f2",
+    "data": "2026-12-11",
+    "valor": 45000
+  },
+  {
+    "reservaId": "6530aa52-102a-4631-9794-8b2f15ef01cc",
+    "data": "2026-12-13",
+    "valor": 45000
+  },
+  {
+    "reservaId": "6530aa52-102a-4631-9794-8b2f15ef01cc",
+    "data": "2026-12-14",
+    "valor": 45000
+  },
+  {
+    "reservaId": "6530aa52-102a-4631-9794-8b2f15ef01cc",
+    "data": "2026-12-15",
+    "valor": 45000
+  },
+  {
+    "reservaId": "6530aa52-102a-4631-9794-8b2f15ef01cc",
+    "data": "2026-12-16",
+    "valor": 45000
+  },
+  {
+    "reservaId": "0b0b0d27-c2c5-4f30-864a-776ef0dd29ae",
+    "data": "2026-12-20",
+    "valor": 68400
+  },
+  {
+    "reservaId": "0b0b0d27-c2c5-4f30-864a-776ef0dd29ae",
+    "data": "2026-12-21",
+    "valor": 68400
+  },
+  {
+    "reservaId": "0b0b0d27-c2c5-4f30-864a-776ef0dd29ae",
+    "data": "2026-12-22",
+    "valor": 68400
+  },
+  {
+    "reservaId": "226ea4c5-78f6-4ef3-8604-94a62a07f7e8",
+    "data": "2026-12-23",
+    "valor": 57600
+  },
+  {
+    "reservaId": "226ea4c5-78f6-4ef3-8604-94a62a07f7e8",
+    "data": "2026-12-24",
+    "valor": 57600
+  },
+  {
+    "reservaId": "226ea4c5-78f6-4ef3-8604-94a62a07f7e8",
+    "data": "2026-12-25",
+    "valor": 57600
+  },
+  {
+    "reservaId": "226ea4c5-78f6-4ef3-8604-94a62a07f7e8",
+    "data": "2026-12-26",
+    "valor": 57600
+  },
+  {
+    "reservaId": "22790302-9251-4a06-b4fe-557cf22938f2",
+    "data": "2027-02-06",
+    "valor": 44000
+  },
+  {
+    "reservaId": "22790302-9251-4a06-b4fe-557cf22938f2",
+    "data": "2027-02-07",
+    "valor": 44000
+  },
+  {
+    "reservaId": "22790302-9251-4a06-b4fe-557cf22938f2",
+    "data": "2027-02-08",
+    "valor": 44000
+  },
+  {
+    "reservaId": "22790302-9251-4a06-b4fe-557cf22938f2",
+    "data": "2027-02-09",
+    "valor": 44000
+  }
+]

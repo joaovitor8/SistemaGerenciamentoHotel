@@ -1,7 +1,6 @@
 // O que é: testes do check-in, com e sem reserva.
 // Onde é usado: "npm run test:int".
 
-import { count, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { adicionarDias, hojeBrasil } from "@/lib/datas";
@@ -20,8 +19,7 @@ const amanha = adicionarDias(hoje, 1);
 beforeEach(limparBanco);
 
 async function contarHospedagensDe(reservaId: string) {
-  const [r] = await db.select({ n: count() }).from(hospedagens).where(eq(hospedagens.reservaId, reservaId));
-  return r.n;
+  return (await db.colecao(hospedagens).listar((h) => h.reservaId === reservaId)).length;
 }
 
 describe("fazerCheckin", () => {
@@ -63,7 +61,7 @@ describe("fazerCheckin", () => {
     const r = await novaReserva({ entrada: hoje, saida: adicionarDias(hoje, 3) });
     // Simula a chegada um dia depois da entrada prevista.
     const { reservas } = await import("@/modules/reservas/schema");
-    await db.update(reservas).set({ entrada: adicionarDias(hoje, -1) }).where(eq(reservas.id, r.id));
+    await db.colecao(reservas).atualizar(r.id, { entrada: adicionarDias(hoje, -1) });
     await expect(fazerCheckin(a, { reservaId: r.id, acompanhantes: [] })).resolves.toBeDefined();
   });
 
@@ -88,8 +86,8 @@ describe("fazerCheckin", () => {
     await fazerCheckin(a, { reservaId: anterior.id, acompanhantes: [] });
     // O hóspede anterior devia ter saído hoje e ainda está no quarto.
     const { reservas, alocacoes } = await import("@/modules/reservas/schema");
-    await db.update(reservas).set({ entrada: adicionarDias(hoje, -2), saida: hoje }).where(eq(reservas.id, anterior.id));
-    await db.update(alocacoes).set({ entrada: adicionarDias(hoje, -2), saida: hoje }).where(eq(alocacoes.id, anterior.alocacaoId));
+    await db.colecao(reservas).atualizar(anterior.id, { entrada: adicionarDias(hoje, -2), saida: hoje });
+    await db.colecao(alocacoes).atualizar(anterior.alocacaoId, { entrada: adicionarDias(hoje, -2), saida: hoje });
     const nova = await novaReserva({ quartoId: quarto.id, entrada: hoje, saida: amanha });
     await expect(fazerCheckin(a, { reservaId: nova.id, acompanhantes: [] })).rejects.toMatchObject({
       codigo: "QUARTO_OCUPADO",

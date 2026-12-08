@@ -1,0 +1,62 @@
+[
+  {
+    "ativo": true,
+    "trocarSenha": false,
+    "tentativasFalhas": 0,
+    "bloqueadoAte": null,
+    "criadoEm": "2026-12-08T17:40:57.375Z",
+    "nome": "Admin",
+    "email": "admin@exemplo.com",
+    "senhaHash": "$argon2id$v=19$m=19456,t=2,p=1$X+p9g4ernjoDI9T+rJZ5oA$rkuO0Mqa2lJxZBt6RZuZ6CVjpS/y8z2Gy7hlce/kQe0",
+    "perfilId": "bef09ade-0714-4fba-bece-576e0828028a",
+    "id": "5102b563-0f88-4f03-a5b9-4b583e1860ba"
+  },
+  {
+    "ativo": true,
+    "trocarSenha": false,
+    "tentativasFalhas": 0,
+    "bloqueadoAte": null,
+    "criadoEm": "2026-12-08T17:41:01.946Z",
+    "nome": "Marina Duarte",
+    "email": "gerente@demo.local",
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "senhaHash": "$argon2id$v=19$m=19456,t=2,p=1$ZRYpa7xFn+CovkNz7PKhwQ$TegfeovJzaBg0tJ7MlMN3tJU1O9U8ykIb2eaqcAnIVI",
+    "id": "5be440c1-f7e1-4ad4-931f-8242292757be"
+  },
+  {
+    "ativo": true,
+    "trocarSenha": false,
+    "tentativasFalhas": 0,
+    "bloqueadoAte": null,
+    "criadoEm": "2026-12-08T17:41:01.965Z",
+    "nome": "Tiago Ramos",
+    "email": "recepcao@demo.local",
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "senhaHash": "$argon2id$v=19$m=19456,t=2,p=1$ZRYpa7xFn+CovkNz7PKhwQ$TegfeovJzaBg0tJ7MlMN3tJU1O9U8ykIb2eaqcAnIVI",
+    "id": "2200669b-b255-4c77-992d-ea89b57f4a01"
+  },
+  {
+    "ativo": true,
+    "trocarSenha": false,
+    "tentativasFalhas": 0,
+    "bloqueadoAte": null,
+    "criadoEm": "2026-12-08T17:41:01.984Z",
+    "nome": "Dona Lúcia Pereira",
+    "email": "governanca@demo.local",
+    "perfilId": "15d75482-c11f-4603-b4b3-979636f6f252",
+    "senhaHash": "$argon2id$v=19$m=19456,t=2,p=1$ZRYpa7xFn+CovkNz7PKhwQ$TegfeovJzaBg0tJ7MlMN3tJU1O9U8ykIb2eaqcAnIVI",
+    "id": "8353cf74-e5d8-43b2-9e3c-9a351fa6f799"
+  },
+  {
+    "ativo": true,
+    "trocarSenha": false,
+    "tentativasFalhas": 0,
+    "bloqueadoAte": null,
+    "criadoEm": "2026-12-08T17:41:02.002Z",
+    "nome": "Rafael Moura",
+    "email": "financeiro@demo.local",
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "senhaHash": "$argon2id$v=19$m=19456,t=2,p=1$ZRYpa7xFn+CovkNz7PKhwQ$TegfeovJzaBg0tJ7MlMN3tJU1O9U8ykIb2eaqcAnIVI",
+    "id": "47cf78ea-8fcb-49af-bce6-b99a8930dd65"
+  }
+]

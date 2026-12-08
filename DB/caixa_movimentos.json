@@ -1,0 +1,47 @@
+[
+  {
+    "motivo": null,
+    "criadoEm": "2026-12-05T17:41:02.204Z",
+    "tipo": "pagamento",
+    "valor": 72600,
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "turnoId": "72b1cbe2-9889-481a-bddc-e56c994837a7",
+    "id": "f491a7c5-6bf8-4f24-b234-ef0ff6b457f0"
+  },
+  {
+    "motivo": "Depósito no cofre",
+    "criadoEm": "2026-12-05T17:41:02.266Z",
+    "tipo": "sangria",
+    "valor": -60000,
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "turnoId": "72b1cbe2-9889-481a-bddc-e56c994837a7",
+    "id": "028829f9-a070-4487-addb-950d5790b614"
+  },
+  {
+    "motivo": "Pães e frutas do café da manhã",
+    "criadoEm": "2026-12-07T17:41:02.598Z",
+    "tipo": "despesa",
+    "valor": -8500,
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "turnoId": "f6a1e81f-948d-4cf4-a557-6e4b20e79b3e",
+    "id": "337ddaa3-cb64-4232-a0e9-c4547f8bfaae"
+  },
+  {
+    "motivo": "Troco em notas pequenas",
+    "criadoEm": "2026-12-08T17:41:02.655Z",
+    "tipo": "reforco",
+    "valor": 10000,
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "turnoId": "92156ff9-2d38-46eb-9024-e3d80482e078",
+    "id": "6171c78a-81f6-4233-9c15-95213fec09b9"
+  },
+  {
+    "motivo": null,
+    "criadoEm": "2026-12-08T17:41:02.722Z",
+    "tipo": "pagamento",
+    "valor": 40000,
+    "autorId": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "turnoId": "92156ff9-2d38-46eb-9024-e3d80482e078",
+    "id": "cb75977f-1a61-4b69-83c7-6fd25779c578"
+  }
+]

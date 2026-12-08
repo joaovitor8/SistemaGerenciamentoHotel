@@ -1,7 +1,6 @@
 // O que é: a conta da reserva: resumo, extras e descontos.
 // Onde é usado: página da reserva, hospedagens/service.ts (saldo no check-out) e comprovantes.
 
-import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, type Db } from "@/lib/db";
 import { VALOR_MAXIMO } from "@/lib/dinheiro";
@@ -32,24 +31,24 @@ export async function noitesDaConta(tx: Db, reservaId: string) {
 export async function resumoDaConta(tx: Db, reservaId: string): Promise<ResumoConta> {
   const [noites, lancamentos, recebidos] = await Promise.all([
     noitesDaConta(tx, reservaId),
-    tx.select().from(contaLancamentos).where(eq(contaLancamentos.reservaId, reservaId)),
-    tx.select({ valor: pagamentos.valor }).from(pagamentos).where(eq(pagamentos.reservaId, reservaId)),
+    tx.colecao(contaLancamentos).listar((l) => l.reservaId === reservaId),
+    tx.colecao(pagamentos).listar((p) => p.reservaId === reservaId),
   ]);
   return calcularConta({ noites, lancamentos, pagamentos: recebidos });
 }
 
 // Extras e descontos da reserva, na ordem em que foram lançados. Também usado pela página do hóspede.
-export function lancamentosDaConta(tx: Db, reservaId: string) {
-  return tx
-    .select()
-    .from(contaLancamentos)
-    .where(eq(contaLancamentos.reservaId, reservaId))
-    .orderBy(asc(contaLancamentos.criadoEm));
+export async function lancamentosDaConta(tx: Db, reservaId: string) {
+  return (await tx.colecao(contaLancamentos).listar((l) => l.reservaId === reservaId)).sort(
+    (a, b) => a.criadoEm.getTime() - b.criadoEm.getTime(),
+  );
 }
 
 // Pagamentos e estornos da reserva, na ordem em que foram feitos. Também usado pela exportação da LGPD.
-export function pagamentosDaConta(tx: Db, reservaId: string) {
-  return tx.select().from(pagamentos).where(eq(pagamentos.reservaId, reservaId)).orderBy(asc(pagamentos.criadoEm));
+export async function pagamentosDaConta(tx: Db, reservaId: string) {
+  return (await tx.colecao(pagamentos).listar((p) => p.reservaId === reservaId)).sort(
+    (a, b) => a.criadoEm.getTime() - b.criadoEm.getTime(),
+  );
 }
 
 // A conta completa para a tela: resumo, lançamentos e pagamentos.
@@ -71,9 +70,9 @@ export async function lancarExtra(
 ): Promise<void> {
   exigirPermissao(ator, "contas.lancar_extra");
   const dados = validar(lancamento, entrada);
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await travarReserva(tx, dados.reservaId);
-    await tx.insert(contaLancamentos).values({ ...dados, tipo: "extra", autorId: ator.usuarioId });
+    await tx.colecao(contaLancamentos).inserir({ ...dados, tipo: "extra", autorId: ator.usuarioId });
   });
 }
 
@@ -84,11 +83,11 @@ export async function concederDesconto(
 ): Promise<void> {
   exigirPermissao(ator, "contas.conceder_desconto");
   const dados = validar(lancamento, entrada);
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     await travarReserva(tx, dados.reservaId);
     if (dados.valor > (await resumoDaConta(tx, dados.reservaId)).total)
       throw new ErroNegocio("DESCONTO_MAIOR_QUE_TOTAL", "O desconto não pode ser maior que o total da conta.");
-    await tx.insert(contaLancamentos).values({ ...dados, tipo: "desconto", autorId: ator.usuarioId });
+    await tx.colecao(contaLancamentos).inserir({ ...dados, tipo: "desconto", autorId: ator.usuarioId });
     await registrarAuditoria(tx, {
       ator,
       acao: "conta.desconto",

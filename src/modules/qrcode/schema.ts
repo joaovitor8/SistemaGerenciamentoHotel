@@ -1,21 +1,19 @@
-// O que é: a tabela dos links que o hóspede abre pelo QR Code.
-// Onde é usado: qrcode/service.ts e "npm run db:gerar".
+// O que é: a coleção dos links do hóspede (arquivo dados/links_hospede.json).
+// Onde é usado: qrcode/service.ts e lgpd.
 
-import { sql } from "drizzle-orm";
-import { pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { reservas } from "@/modules/reservas/schema";
+import { colecao } from "@/lib/db/colecao";
 
-// Link público da reserva. Só um ativo por reserva; revogar cria espaço para outro.
-export const linksHospede = pgTable(
-  "links_hospede",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    reservaId: uuid("reserva_id")
-      .notNull()
-      .references(() => reservas.id),
-    token: text("token").notNull().unique(),
-    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
-    revogadoEm: timestamp("revogado_em", { withTimezone: true }),
-  },
-  (t) => [uniqueIndex("links_um_ativo_por_reserva").on(t.reservaId).where(sql`${t.revogadoEm} is null`)],
-);
+export const linksHospede = colecao<{
+  id: string;
+  reservaId: string;
+  token: string;
+  criadoEm: Date;
+  revogadoEm: Date | null;
+}>("links_hospede", {
+  datas: ["criadoEm", "revogadoEm"],
+  padroes: () => ({ criadoEm: new Date(), revogadoEm: null }),
+  unicos: [
+    { nome: "links_hospede_token_unique", campos: ["token"] },
+    { nome: "links_um_ativo_por_reserva", campos: ["reservaId"], quando: (l) => l.revogadoEm === null },
+  ],
+});

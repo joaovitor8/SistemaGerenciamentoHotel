@@ -20,7 +20,7 @@ const EM_ANDAMENTO: SituacaoReserva[] = ["pendente", "confirmada", "em_hospedage
 // Tudo o que o hotel guarda do hóspede, com documento completo. Fica na auditoria.
 export async function exportarHospede(ator: Ator, id: string) {
   exigirPermissao(ator, "hospedes.anonimizar");
-  return db.transaction(async (tx) => {
+  return db.transacao(async (tx) => {
     const hospede = await travarHospede(tx, id);
     const lista = await reservasDoTitular(tx, id);
     const acompanhantes = await acompanhantesDasReservas(
@@ -65,7 +65,7 @@ export async function exportarHospede(ator: Ator, id: string) {
 // Os valores ficam, então relatórios e fechamentos continuam batendo.
 export async function anonimizarHospede(ator: Ator, id: string): Promise<void> {
   exigirPermissao(ator, "hospedes.anonimizar");
-  await db.transaction(async (tx) => {
+  await db.transacao(async (tx) => {
     const hospede = await travarHospede(tx, id);
     if (hospede.anonimizadoEm) throw new ErroNegocio("JA_ANONIMIZADO", "Este hóspede já foi anonimizado.");
     const lista = await reservasDoTitular(tx, id);

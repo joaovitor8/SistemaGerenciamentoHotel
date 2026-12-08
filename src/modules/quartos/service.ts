@@ -2,9 +2,8 @@
 // Onde é usado: telas de categorias e quartos, tarifas/service.ts e, depois, reservas e check-out.
 
 import { randomBytes } from "node:crypto";
-import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { db, type Db } from "@/lib/db";
+import { db, ErroUnico, type Db, type DocDe } from "@/lib/db";
 import { ErroNaoEncontrado, ErroNegocio } from "@/lib/erros";
 import { VALOR_MAXIMO } from "@/lib/dinheiro";
 import { validar } from "@/lib/validacao";
@@ -14,13 +13,12 @@ import { categorias, quartos } from "./schema";
 // O limite de valores fica em lib/dinheiro; segue exportado daqui para quem já usa.
 export { VALOR_MAXIMO };
 
-export type Categoria = typeof categorias.$inferSelect;
-export type Quarto = typeof quartos.$inferSelect;
+export type Categoria = DocDe<typeof categorias>;
+export type Quarto = DocDe<typeof quartos>;
 
-// Diz se o erro do banco foi de valor repetido.
+// Diz se o erro foi de valor repetido.
 function ehUnicidade(erro: unknown): boolean {
-  const e = erro as { code?: string; cause?: { code?: string } };
-  return (e.code ?? e.cause?.code) === "23505";
+  return erro instanceof ErroUnico;
 }
 
 // Cria ou edita uma categoria de quarto.
@@ -50,16 +48,12 @@ export async function salvarCategoria(
   const { id, ...valores } = dados;
   try {
     if (id) {
-      const r = await db
-        .update(categorias)
-        .set(valores)
-        .where(eq(categorias.id, id))
-        .returning({ id: categorias.id });
+      const r = await db.colecao(categorias).atualizar(id, valores);
       if (r.length === 0) throw new ErroNaoEncontrado("Categoria");
       return { id };
     }
-    const [nova] = await db.insert(categorias).values(valores).returning({ id: categorias.id });
-    return nova;
+    const nova = await db.colecao(categorias).inserir(valores);
+    return { id: nova.id };
   } catch (erro) {
     if (ehUnicidade(erro))
       throw new ErroNegocio("CATEGORIA_DUPLICADA", "Já existe uma categoria com este nome.");
@@ -70,13 +64,13 @@ export async function salvarCategoria(
 // Lista as categorias em ordem alfabética.
 export async function listarCategorias(ator: Ator, tx: Db = db): Promise<Categoria[]> {
   exigirAlgumaPermissao(ator, ["quartos.ver", "quartos.configurar", "tarifas.ver", "tarifas.configurar"]);
-  return tx.select().from(categorias).orderBy(asc(categorias.nome));
+  return (await tx.colecao(categorias).listar()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
 // Busca uma categoria pelo id, sem checar permissão. Usado por outros módulos.
 export async function obterCategoria(tx: Db, id: string): Promise<Categoria> {
   if (!z.uuid().safeParse(id).success) throw new ErroNaoEncontrado("Categoria");
-  const [categoria] = await tx.select().from(categorias).where(eq(categorias.id, id));
+  const categoria = await tx.colecao(categorias).buscar(id);
   if (!categoria) throw new ErroNaoEncontrado("Categoria");
   return categoria;
 }
@@ -100,19 +94,12 @@ export async function salvarQuarto(
   const { id, ...valores } = dados;
   try {
     if (id) {
-      const [r] = await db
-        .update(quartos)
-        .set(valores)
-        .where(eq(quartos.id, id))
-        .returning({ id: quartos.id, codigoQr: quartos.codigoQr });
+      const [r] = await db.colecao(quartos).atualizar(id, valores);
       if (!r) throw new ErroNaoEncontrado("Quarto");
-      return r;
+      return { id: r.id, codigoQr: r.codigoQr };
     }
-    const [novo] = await db
-      .insert(quartos)
-      .values({ ...valores, codigoQr: randomBytes(16).toString("hex") })
-      .returning({ id: quartos.id, codigoQr: quartos.codigoQr });
-    return novo;
+    const novo = await db.colecao(quartos).inserir({ ...valores, codigoQr: randomBytes(16).toString("hex") });
+    return { id: novo.id, codigoQr: novo.codigoQr };
   } catch (erro) {
     if (ehUnicidade(erro))
       throw new ErroNegocio("QUARTO_DUPLICADO", `Já existe o quarto ${dados.numero}.`);
@@ -123,27 +110,34 @@ export async function salvarQuarto(
 // Lista os quartos em ordem numérica, com o nome da categoria.
 export async function listarQuartos(ator: Ator, tx: Db = db) {
   exigirAlgumaPermissao(ator, ["quartos.ver", "quartos.configurar"]);
-  return tx
-    .select({
-      id: quartos.id,
-      numero: quartos.numero,
-      categoriaId: quartos.categoriaId,
-      categoria: categorias.nome,
-      capacidade: categorias.capacidade,
-      categoriaAtiva: categorias.ativa,
-      situacao: quartos.situacao,
-      codigoQr: quartos.codigoQr,
-      ativo: quartos.ativo,
-    })
-    .from(quartos)
-    .innerJoin(categorias, eq(categorias.id, quartos.categoriaId))
-    .orderBy(sql`length(${quartos.numero})`, asc(quartos.numero));
+  const cats = new Map((await tx.colecao(categorias).listar()).map((c) => [c.id, c]));
+  return (await tx.colecao(quartos).listar((q) => cats.has(q.categoriaId)))
+    .sort(ordemDeQuarto)
+    .map((q) => {
+      const c = cats.get(q.categoriaId)!;
+      return {
+        id: q.id,
+        numero: q.numero,
+        categoriaId: q.categoriaId,
+        categoria: c.nome,
+        capacidade: c.capacidade,
+        categoriaAtiva: c.ativa,
+        situacao: q.situacao,
+        codigoQr: q.codigoQr,
+        ativo: q.ativo,
+      };
+    });
+}
+
+// Ordem numérica dos quartos: "2" antes de "10" (primeiro pelo tamanho, depois pelo texto).
+export function ordemDeQuarto(a: { numero: string }, b: { numero: string }): number {
+  return a.numero.length - b.numero.length || (a.numero < b.numero ? -1 : a.numero > b.numero ? 1 : 0);
 }
 
 // Busca um quarto pelo id, sem checar permissão. Usado por outros módulos.
 export async function obterQuarto(tx: Db, id: string): Promise<Quarto> {
   if (!z.uuid().safeParse(id).success) throw new ErroNaoEncontrado("Quarto");
-  const [quarto] = await tx.select().from(quartos).where(eq(quartos.id, id));
+  const quarto = await tx.colecao(quartos).buscar(id);
   if (!quarto) throw new ErroNaoEncontrado("Quarto");
   return quarto;
 }
@@ -151,7 +145,7 @@ export async function obterQuarto(tx: Db, id: string): Promise<Quarto> {
 // Busca o quarto pelo código impresso no QR da porta.
 export async function obterQuartoPorCodigo(ator: Ator, codigoQr: string): Promise<Quarto> {
   exigirPermissao(ator, "quartos.ver");
-  const [quarto] = await db.select().from(quartos).where(eq(quartos.codigoQr, codigoQr));
+  const quarto = await db.colecao(quartos).buscar((q) => q.codigoQr === codigoQr);
   if (!quarto) throw new ErroNaoEncontrado("Quarto");
   return quarto;
 }
@@ -159,14 +153,14 @@ export async function obterQuartoPorCodigo(ator: Ator, codigoQr: string): Promis
 // Coloca o quarto em limpeza. Chamado pelo check-out, dentro da mesma transação.
 export async function marcarEmLimpeza(tx: Db, quartoId: string): Promise<void> {
   await obterQuarto(tx, quartoId);
-  await tx.update(quartos).set({ situacao: "limpeza" }).where(eq(quartos.id, quartoId));
+  await tx.colecao(quartos).atualizar(quartoId, { situacao: "limpeza" });
 }
 
 // A governança libera o quarto depois da limpeza.
 export async function marcarLimpo(ator: Ator, quartoId: string): Promise<void> {
   exigirPermissao(ator, "quartos.alterar_limpeza");
   await obterQuarto(db, quartoId);
-  await db.update(quartos).set({ situacao: "livre" }).where(eq(quartos.id, quartoId));
+  await db.colecao(quartos).atualizar(quartoId, { situacao: "livre" });
 }
 
 // A governança marca um quarto como precisando de limpeza.

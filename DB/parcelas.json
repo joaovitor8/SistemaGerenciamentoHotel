@@ -1,0 +1,92 @@
+[
+  {
+    "situacao": "pendente",
+    "recebidaEm": null,
+    "numero": 1,
+    "bruto": 21334,
+    "liquido": 20589,
+    "prevista": "2026-12-30",
+    "pagamentoId": "de709412-92b8-414e-8a33-531073f12b13",
+    "id": "4356da69-a568-4e2b-bf23-c248571ca1ca"
+  },
+  {
+    "situacao": "pendente",
+    "recebidaEm": null,
+    "numero": 2,
+    "bruto": 21333,
+    "liquido": 20588,
+    "prevista": "2027-01-29",
+    "pagamentoId": "de709412-92b8-414e-8a33-531073f12b13",
+    "id": "473909d3-9cab-403f-97c1-305d32cfadf7"
+  },
+  {
+    "situacao": "pendente",
+    "recebidaEm": null,
+    "numero": 3,
+    "bruto": 21333,
+    "liquido": 20588,
+    "prevista": "2027-02-28",
+    "pagamentoId": "de709412-92b8-414e-8a33-531073f12b13",
+    "id": "5fed38b5-6e92-4ac9-a54c-0abd97fc800a"
+  },
+  {
+    "situacao": "recebida",
+    "recebidaEm": "2026-11-24",
+    "numero": 1,
+    "bruto": 102500,
+    "liquido": 99435,
+    "prevista": "2026-11-24",
+    "pagamentoId": "876e3b6c-5c41-42fd-9232-834b706574ff",
+    "id": "60cef0cd-08fc-4094-8fef-bbfce046dceb"
+  },
+  {
+    "situacao": "pendente",
+    "recebidaEm": null,
+    "numero": 2,
+    "bruto": 102500,
+    "liquido": 99435,
+    "prevista": "2026-12-24",
+    "pagamentoId": "876e3b6c-5c41-42fd-9232-834b706574ff",
+    "id": "024dc9be-4c32-4b90-8d1d-aa5466e72ab2"
+  },
+  {
+    "situacao": "pendente",
+    "recebidaEm": null,
+    "numero": 1,
+    "bruto": 20000,
+    "liquido": 19302,
+    "prevista": "2027-01-07",
+    "pagamentoId": "316519f9-254e-4e0c-9d9e-219980a9fa28",
+    "id": "b65175c1-c8e9-4087-ab27-58855c692dd7"
+  },
+  {
+    "situacao": "pendente",
+    "recebidaEm": null,
+    "numero": 2,
+    "bruto": 20000,
+    "liquido": 19302,
+    "prevista": "2027-02-06",
+    "pagamentoId": "316519f9-254e-4e0c-9d9e-219980a9fa28",
+    "id": "a0c0d8ca-09b1-412a-864c-4f080eeeb71b"
+  },
+  {
+    "situacao": "pendente",
+    "recebidaEm": null,
+    "numero": 3,
+    "bruto": 20000,
+    "liquido": 19302,
+    "prevista": "2027-03-08",
+    "pagamentoId": "316519f9-254e-4e0c-9d9e-219980a9fa28",
+    "id": "3e7b7b0e-26dc-4a63-98ed-749283bdd09b"
+  },
+  {
+    "situacao": "pendente",
+    "recebidaEm": null,
+    "numero": 4,
+    "bruto": 20000,
+    "liquido": 19302,
+    "prevista": "2027-04-07",
+    "pagamentoId": "316519f9-254e-4e0c-9d9e-219980a9fa28",
+    "id": "25d7bd90-deee-4121-b790-ad2e73435369"
+  }
+]

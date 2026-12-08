@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "nome": "Pousada Mar Azul",
+    "documento": "12.345.678/0001-95",
+    "telefone": "(48) 3333-4444",
+    "email": "reservas@pousadamarazul.com.br",
+    "endereco": "Rua das Gaivotas, 210 - Praia do Rosa, Imbituba - SC, 88780-000",
+    "horarioCheckin": "14:00",
+    "horarioCheckout": "12:00",
+    "regras": "Silêncio das 22h às 8h.\nCafé da manhã das 7h às 10h30, no salão térreo.\nNão é permitido fumar nos quartos.\nAnimais de pequeno porte mediante consulta.",
+    "wifiRede": "MarAzul-Hospedes",
+    "wifiSenha": "ondas2026",
+    "prazoGuardaAnos": 5
+  }
+]

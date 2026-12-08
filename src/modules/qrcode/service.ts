@@ -2,7 +2,6 @@
 // Onde é usado: comprovantes, página da reserva, folha de QR dos quartos e as páginas /r e /q.
 
 import { randomBytes } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
 import QRCode from "qrcode";
 import { db, type Db } from "@/lib/db";
 import { exigirPermissao, registrarAuditoria, type Ator } from "@/modules/acesso/service";
@@ -29,27 +28,18 @@ export function urlQuarto(codigo: string): string {
 
 // Devolve o link ativo da reserva, criando um se ainda não existir.
 export async function garantirLink(tx: Db, reservaId: string): Promise<{ token: string }> {
-  const ativo = async () =>
-    (
-      await tx
-        .select({ token: linksHospede.token })
-        .from(linksHospede)
-        .where(and(eq(linksHospede.reservaId, reservaId), isNull(linksHospede.revogadoEm)))
-    )[0];
-  const existente = await ativo();
-  if (existente) return existente;
-  const novo = await tx
-    .insert(linksHospede)
-    .values({ reservaId, token: randomBytes(32).toString("base64url") })
-    .onConflictDoNothing()
-    .returning({ token: linksHospede.token });
-  // Outra chamada criou o link ao mesmo tempo: usa o dela.
-  return novo[0] ?? (await ativo())!;
+  // Busca e cria na mesma transação: duas chamadas ao mesmo tempo ficam com o mesmo link.
+  return tx.transacao(async (t) => {
+    const existente = await t.colecao(linksHospede).buscar((l) => l.reservaId === reservaId && l.revogadoEm === null);
+    if (existente) return { token: existente.token };
+    const novo = await t.colecao(linksHospede).inserir({ reservaId, token: randomBytes(32).toString("base64url") });
+    return { token: novo.token };
+  });
 }
 
 // Descobre a reserva de um token. Devolve null se o link não existe, foi revogado ou expirou.
 export async function resolverLink(token: string, agora: Date = new Date()): Promise<{ reservaId: string } | null> {
-  const [link] = await db.select().from(linksHospede).where(eq(linksHospede.token, token));
+  const link = await db.colecao(linksHospede).buscar((l) => l.token === token);
   if (!link) return null;
   const encerradaEm = await encerramentoDaReserva(db, link.reservaId);
   return linkValido({ revogadoEm: link.revogadoEm, encerradaEm }, agora) ? { reservaId: link.reservaId } : null;
@@ -78,7 +68,7 @@ export async function dadosPaginaHospede(token: string): Promise<PaginaHospede |
 // Revoga o link ativo. O próximo pedido gera outro token.
 export async function revogarLink(ator: Ator, reservaId: string, tx: Db = db): Promise<void> {
   exigirPermissao(ator, "links.revogar");
-  await tx.transaction(async (t) => {
+  await tx.transacao(async (t) => {
     await obterReservaInterna(t, reservaId);
     await desativarLinks(t, [reservaId]);
     await registrarAuditoria(t, { ator, acao: "link.revogado", entidade: "reserva", entidadeId: reservaId });
@@ -89,9 +79,8 @@ export async function revogarLink(ator: Ator, reservaId: string, tx: Db = db): P
 export async function desativarLinks(tx: Db, reservaIds: string[]): Promise<void> {
   if (reservaIds.length === 0) return;
   await tx
-    .update(linksHospede)
-    .set({ revogadoEm: new Date() })
-    .where(and(inArray(linksHospede.reservaId, reservaIds), isNull(linksHospede.revogadoEm)));
+    .colecao(linksHospede)
+    .atualizar((l) => reservaIds.includes(l.reservaId) && l.revogadoEm === null, { revogadoEm: new Date() });
 }
 
 // QR Code em SVG, para telas e impressão.

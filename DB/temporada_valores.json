@@ -1,0 +1,102 @@
+[
+  {
+    "temporadaId": "01b587d6-9b65-4e50-bf00-b2c04fbbde8c",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "valor": 39600
+  },
+  {
+    "temporadaId": "01b587d6-9b65-4e50-bf00-b2c04fbbde8c",
+    "categoriaId": "b1824a18-afcc-4508-88be-b608c8ae79f7",
+    "valor": 57600
+  },
+  {
+    "temporadaId": "01b587d6-9b65-4e50-bf00-b2c04fbbde8c",
+    "categoriaId": "56612b23-9dd0-4c17-82ae-f7e897e139f9",
+    "valor": 81000
+  },
+  {
+    "temporadaId": "01b587d6-9b65-4e50-bf00-b2c04fbbde8c",
+    "categoriaId": "a1e38b06-baed-4e14-b64d-e2ea9ce0359c",
+    "valor": 68400
+  },
+  {
+    "temporadaId": "3bf61129-0356-4800-b7f0-8d32c4e132e9",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "valor": 33000
+  },
+  {
+    "temporadaId": "3bf61129-0356-4800-b7f0-8d32c4e132e9",
+    "categoriaId": "b1824a18-afcc-4508-88be-b608c8ae79f7",
+    "valor": 48000
+  },
+  {
+    "temporadaId": "3bf61129-0356-4800-b7f0-8d32c4e132e9",
+    "categoriaId": "56612b23-9dd0-4c17-82ae-f7e897e139f9",
+    "valor": 67500
+  },
+  {
+    "temporadaId": "3bf61129-0356-4800-b7f0-8d32c4e132e9",
+    "categoriaId": "a1e38b06-baed-4e14-b64d-e2ea9ce0359c",
+    "valor": 57000
+  },
+  {
+    "temporadaId": "7d33b3ce-f7cd-4079-a035-68681b3a9487",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "valor": 44000
+  },
+  {
+    "temporadaId": "7d33b3ce-f7cd-4079-a035-68681b3a9487",
+    "categoriaId": "b1824a18-afcc-4508-88be-b608c8ae79f7",
+    "valor": 64000
+  },
+  {
+    "temporadaId": "7d33b3ce-f7cd-4079-a035-68681b3a9487",
+    "categoriaId": "56612b23-9dd0-4c17-82ae-f7e897e139f9",
+    "valor": 90000
+  },
+  {
+    "temporadaId": "7d33b3ce-f7cd-4079-a035-68681b3a9487",
+    "categoriaId": "a1e38b06-baed-4e14-b64d-e2ea9ce0359c",
+    "valor": 76000
+  },
+  {
+    "temporadaId": "5e2e3b44-58c2-491b-809e-20c412a9d06c",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "valor": 28600
+  },
+  {
+    "temporadaId": "5e2e3b44-58c2-491b-809e-20c412a9d06c",
+    "categoriaId": "b1824a18-afcc-4508-88be-b608c8ae79f7",
+    "valor": 41600
+  },
+  {
+    "temporadaId": "5e2e3b44-58c2-491b-809e-20c412a9d06c",
+    "categoriaId": "56612b23-9dd0-4c17-82ae-f7e897e139f9",
+    "valor": 58500
+  },
+  {
+    "temporadaId": "5e2e3b44-58c2-491b-809e-20c412a9d06c",
+    "categoriaId": "a1e38b06-baed-4e14-b64d-e2ea9ce0359c",
+    "valor": 49400
+  },
+  {
+    "temporadaId": "8c6f2efd-bdd7-4717-8092-611ac4510e6e",
+    "categoriaId": "111a1ecf-5990-4ff8-8698-0c3659090279",
+    "valor": 26400
+  },
+  {
+    "temporadaId": "8c6f2efd-bdd7-4717-8092-611ac4510e6e",
+    "categoriaId": "b1824a18-afcc-4508-88be-b608c8ae79f7",
+    "valor": 38400
+  },
+  {
+    "temporadaId": "8c6f2efd-bdd7-4717-8092-611ac4510e6e",
+    "categoriaId": "56612b23-9dd0-4c17-82ae-f7e897e139f9",
+    "valor": 54000
+  },
+  {
+    "temporadaId": "8c6f2efd-bdd7-4717-8092-611ac4510e6e",
+    "categoriaId": "a1e38b06-baed-4e14-b64d-e2ea9ce0359c",
+    "valor": 45600
+  }
+]

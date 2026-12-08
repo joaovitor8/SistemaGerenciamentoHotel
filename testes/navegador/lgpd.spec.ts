@@ -2,7 +2,6 @@
 // Onde é usado: "npm run test:e2e".
 
 import { readFile } from "node:fs/promises";
-import { eq } from "drizzle-orm";
 import { expect, test } from "@playwright/test";
 import { db } from "../../src/lib/db";
 import { reservas } from "../../src/modules/reservas/schema";
@@ -16,7 +15,7 @@ async function hospedeSemPendencias(nome: string, saidaAntiga?: string) {
   const h = await novoHospede({ nome, cpf });
   const r = await novaReserva({ titularId: h.id });
   await cancelarReserva(atorCom("reservas.cancelar"), { reservaId: r.id, motivo: "Desistiu" });
-  if (saidaAntiga) await db.update(reservas).set({ entrada: "2019-12-30", saida: saidaAntiga }).where(eq(reservas.id, r.id));
+  if (saidaAntiga) await db.colecao(reservas).atualizar(r.id, { entrada: "2019-12-30", saida: saidaAntiga });
   return { ...h, cpf };
 }
 

@@ -1,0 +1,286 @@
+[
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "auditoria.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedes.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedes.editar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedes.ver_documento"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedes.anonimizar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "quartos.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "quartos.configurar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "quartos.alterar_limpeza"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "quartos.bloquear"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "tarifas.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "tarifas.configurar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "reservas.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "reservas.criar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "reservas.editar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "reservas.cancelar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "reservas.ajustar_valor"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedagens.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedagens.checkin"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedagens.checkout"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedagens.checkin_quarto_em_limpeza"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "hospedagens.checkout_com_saldo"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "contas.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "contas.lancar_extra"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "contas.conceder_desconto"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "pagamentos.registrar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "pagamentos.estornar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "parcelas.baixar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "comprovantes.emitir"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "links.revogar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "caixa.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "caixa.operar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "caixa.fechar_qualquer"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "despesas.gerenciar"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "dashboard.ver"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "relatorios.operacionais"
+  },
+  {
+    "perfilId": "485ee28e-d459-4fd2-9a8d-be7493a87be5",
+    "permissao": "relatorios.financeiros"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "hospedes.ver"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "hospedes.editar"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "hospedes.ver_documento"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "quartos.ver"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "tarifas.ver"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "reservas.ver"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "reservas.criar"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "reservas.editar"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "reservas.cancelar"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "hospedagens.ver"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "hospedagens.checkin"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "hospedagens.checkout"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "contas.ver"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "contas.lancar_extra"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "pagamentos.registrar"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "comprovantes.emitir"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "caixa.ver"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "caixa.operar"
+  },
+  {
+    "perfilId": "e43c058d-c08f-4b67-8950-537acd3a10b5",
+    "permissao": "dashboard.ver"
+  },
+  {
+    "perfilId": "15d75482-c11f-4603-b4b3-979636f6f252",
+    "permissao": "quartos.ver"
+  },
+  {
+    "perfilId": "15d75482-c11f-4603-b4b3-979636f6f252",
+    "permissao": "quartos.alterar_limpeza"
+  },
+  {
+    "perfilId": "15d75482-c11f-4603-b4b3-979636f6f252",
+    "permissao": "quartos.bloquear"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "hospedes.ver"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "reservas.ver"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "contas.ver"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "pagamentos.registrar"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "pagamentos.estornar"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "parcelas.baixar"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "comprovantes.emitir"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "caixa.ver"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "caixa.operar"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "caixa.fechar_qualquer"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "despesas.gerenciar"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "dashboard.ver"
+  },
+  {
+    "perfilId": "d384e90b-572e-4c12-8e29-c3d3d4057e32",
+    "permissao": "relatorios.financeiros"
+  }
+]

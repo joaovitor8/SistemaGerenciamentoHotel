@@ -44,7 +44,7 @@ describe("check-out e saldo", () => {
     await novoPagamento({ reservaId: r.id, valor: saldo });
     // Remove o extra para a conta ficar com crédito do hóspede.
     const { contaLancamentos } = await import("@/modules/cobranca/schema");
-    await db.delete(contaLancamentos);
+    await db.colecao(contaLancamentos).remover(() => true);
     await expect(
       fazerCheckout(atorCom("hospedagens.checkout", "hospedagens.checkout_com_saldo"), { hospedagemId: h.id }),
     ).rejects.toMatchObject({ codigo: "SALDO_A_DEVOLVER" });

@@ -9,7 +9,6 @@
 // O sistema não cria reservas no passado. Para ter histórico, o seed cria pelo serviço com data de hoje e
 // depois desloca as datas para trás (deslocarReserva), mantendo reserva, noites, ocupação e pagamentos juntos.
 
-import { asc, eq, sql } from "drizzle-orm";
 import { adicionarDias, hojeBrasil, type DataISO } from "@/lib/datas";
 import { CONTAS_DEMO } from "@/lib/demo";
 import { criarUsuario } from "@/modules/acesso/gestao";
@@ -21,13 +20,16 @@ import { criarDespesa, salvarCategoriaDespesa } from "@/modules/caixa/despesas";
 import { abrirTurno, fecharTurno, registrarReforco, registrarSangria, turnoAberto } from "@/modules/caixa/service";
 import { emitirComprovante } from "@/modules/cobranca/comprovantes";
 import { baixarParcelas, estornarPagamento, registrarPagamento, type FormaPagamento } from "@/modules/cobranca/pagamentos";
-import { contadores, parcelas, pagamentos } from "@/modules/cobranca/schema";
+import { caixaMovimentos, caixaTurnos } from "@/modules/caixa/schema";
+import { comprovantes, contaLancamentos, contadores, parcelas, pagamentos } from "@/modules/cobranca/schema";
+import { hospedagens } from "@/modules/hospedagens/schema";
 import { concederDesconto, lancarExtra } from "@/modules/cobranca/service";
 import { fazerCheckin, fazerCheckout, type Acompanhante } from "@/modules/hospedagens/service";
 import { criarHospede, type DadosHospede } from "@/modules/hospedes/service";
 import { obterHotel, salvarHotel } from "@/modules/hotel/service";
 import { quartos } from "@/modules/quartos/schema";
 import { marcarLimpo, marcarSujo, salvarCategoria, salvarQuarto } from "@/modules/quartos/service";
+import { alocacoes, reservaNoites, reservas } from "@/modules/reservas/schema";
 import type { Reserva } from "@/modules/reservas/service";
 import { cancelarReserva, criarBloqueio, criarReserva, marcarNaoCompareceu } from "@/modules/reservas/service";
 import { salvarTemporada } from "@/modules/tarifas/service";
@@ -46,47 +48,63 @@ function cpfDe(base: string): string {
   return d.join("");
 }
 
+const DIA_MS = 86_400_000;
+
 // Leva uma reserva (e tudo que pende dela) "dias" para trás ou para frente no calendário.
 async function deslocarReserva(reservaId: string, dias: number) {
-  const intervalo = sql.raw(`interval '${dias} days'`);
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`update reservas set entrada = entrada + ${dias}::int, saida = saida + ${dias}::int,
-      encerrada_em = encerrada_em + ${intervalo}, criada_em = criada_em + ${intervalo} where id = ${reservaId}`);
-    await tx.execute(sql`update alocacoes set entrada = entrada + ${dias}::int, saida = saida + ${dias}::int
-      where id = (select alocacao_id from reservas where id = ${reservaId})`);
-    // Em dois passos para a chave (reserva, data) não colidir no meio da troca.
-    await tx.execute(sql`update reserva_noites set data = data + 100000 where reserva_id = ${reservaId}`);
-    await tx.execute(sql`update reserva_noites set data = data - 100000 + ${dias}::int where reserva_id = ${reservaId}`);
-    await tx.execute(sql`update hospedagens set checkin_em = checkin_em + ${intervalo},
-      checkout_em = checkout_em + ${intervalo} where reserva_id = ${reservaId}`);
-    await tx.execute(sql`update conta_lancamentos set criado_em = criado_em + ${intervalo} where reserva_id = ${reservaId}`);
-    await tx.execute(sql`update parcelas set prevista = prevista + ${dias}::int
-      where pagamento_id in (select id from pagamentos where reserva_id = ${reservaId})`);
-    await tx.execute(sql`update pagamentos set criado_em = criado_em + ${intervalo} where reserva_id = ${reservaId}`);
-    await tx.execute(sql`update comprovantes set emitido_em = emitido_em + ${intervalo} where reserva_id = ${reservaId}`);
+  const mais = (d: Date) => new Date(d.getTime() + dias * DIA_MS);
+  await db.transacao(async (tx) => {
+    const r = (await tx.colecao(reservas).buscar(reservaId))!;
+    await tx.colecao(reservas).atualizar(reservaId, {
+      entrada: adicionarDias(r.entrada, dias),
+      saida: adicionarDias(r.saida, dias),
+      encerradaEm: r.encerradaEm && mais(r.encerradaEm),
+      criadaEm: mais(r.criadaEm),
+    });
+    const a = (await tx.colecao(alocacoes).buscar(r.alocacaoId))!;
+    await tx.colecao(alocacoes).atualizar(a.id, { entrada: adicionarDias(a.entrada, dias), saida: adicionarDias(a.saida, dias) });
+    // Remove e grava de novo para a chave (reserva, data) não colidir no meio da troca.
+    for (const n of await tx.colecao(reservaNoites).remover((n) => n.reservaId === reservaId))
+      await tx.colecao(reservaNoites).inserir({ ...n, data: adicionarDias(n.data, dias) });
+    for (const h of await tx.colecao(hospedagens).listar((h) => h.reservaId === reservaId))
+      await tx.colecao(hospedagens).atualizar(h.id, { checkinEm: mais(h.checkinEm), checkoutEm: h.checkoutEm && mais(h.checkoutEm) });
+    for (const l of await tx.colecao(contaLancamentos).listar((l) => l.reservaId === reservaId))
+      await tx.colecao(contaLancamentos).atualizar(l.id, { criadoEm: mais(l.criadoEm) });
+    const pags = await tx.colecao(pagamentos).listar((p) => p.reservaId === reservaId);
+    const ids = new Set(pags.map((p) => p.id));
+    for (const x of await tx.colecao(parcelas).listar((x) => ids.has(x.pagamentoId)))
+      await tx.colecao(parcelas).atualizar(x.id, { prevista: adicionarDias(x.prevista, dias) });
+    for (const p of pags) await tx.colecao(pagamentos).atualizar(p.id, { criadoEm: mais(p.criadoEm) });
+    for (const c of await tx.colecao(comprovantes).listar((c) => c.reservaId === reservaId))
+      await tx.colecao(comprovantes).atualizar(c.id, { emitidoEm: mais(c.emitidoEm) });
   });
 }
 
 // Leva um turno de caixa e os movimentos dele "dias" para trás.
 async function deslocarTurno(turnoId: string, dias: number) {
-  const intervalo = sql.raw(`interval '${dias} days'`);
-  await db.execute(sql`update caixa_turnos set aberto_em = aberto_em + ${intervalo}, fechado_em = fechado_em + ${intervalo} where id = ${turnoId}`);
-  await db.execute(sql`update caixa_movimentos set criado_em = criado_em + ${intervalo} where turno_id = ${turnoId}`);
+  const mais = (d: Date) => new Date(d.getTime() + dias * DIA_MS);
+  await db.transacao(async (tx) => {
+    const t = (await tx.colecao(caixaTurnos).buscar(turnoId))!;
+    await tx.colecao(caixaTurnos).atualizar(turnoId, { abertoEm: mais(t.abertoEm), fechadoEm: t.fechadoEm && mais(t.fechadoEm) });
+    for (const m of await tx.colecao(caixaMovimentos).listar((m) => m.turnoId === turnoId))
+      await tx.colecao(caixaMovimentos).atualizar(m.id, { criadoEm: mais(m.criadoEm) });
+  });
 }
 
 // Preenche o banco novo. Lança erro (sem gravar nada de novo) se o banco já tiver dados.
 export async function semear() {
   if (process.env.NODE_ENV === "production" && process.env.HOMOLOGACAO !== "1" && process.env.DEMO !== "1")
     throw new Error("Em produção, defina HOMOLOGACAO=1 (ou DEMO=1) para confirmar que este banco é de dados fictícios.");
-  const [admin] = await db.select().from(usuarios).orderBy(asc(usuarios.criadoEm)).limit(1);
+  const [admin] = (await db.colecao(usuarios).listar()).sort((a, b) => a.criadoEm.getTime() - b.criadoEm.getTime());
   if (!admin) throw new Error("Rode a instalação (npm run instalar) antes do seed.");
-  if ((await db.select({ id: quartos.id }).from(quartos).limit(1)).length > 0)
+  if (await db.colecao(quartos).buscar(() => true))
     throw new Error("O banco já tem quartos. O seed de homologação é só para um banco novo.");
   if (await turnoAberto(db)) throw new Error("Há um caixa aberto. O seed precisa de um banco novo.");
   const ator: Ator = { usuarioId: admin.id, nome: admin.nome, permissoes: new Set(PERMISSOES) };
   const H = hojeBrasil();
   // Marca que este banco é de dados fictícios: só assim resetar-demo.ts aceita apagá-lo.
-  await db.insert(contadores).values({ nome: MARCA_DADOS_DEMO, valor: 1 }).onConflictDoNothing();
+  if (!(await db.colecao(contadores).buscar((c) => c.nome === MARCA_DADOS_DEMO)))
+    await db.colecao(contadores).inserir({ nome: MARCA_DADOS_DEMO, valor: 1 });
   const dia = (n: number): DataISO => adicionarDias(H, n);
   let chave = 0;
   const pagar = (reservaId: string, forma: FormaPagamento, valor: number, extra: { parcelas?: number; taxaBp?: number } = {}) =>
@@ -112,9 +130,9 @@ export async function semear() {
   // Usuários: um por perfil, com senha conhecida e já trocada.
   const hash = await gerarHashSenha(SENHA_DEMO);
   for (const { perfil, nome, email } of CONTAS_DEMO) {
-    const [p] = await db.select({ id: perfis.id }).from(perfis).where(eq(perfis.nome, perfil));
+    const p = (await db.colecao(perfis).buscar((x) => x.nome === perfil))!;
     const { id } = await criarUsuario(ator, { nome, email, perfilId: p.id });
-    await db.update(usuarios).set({ senhaHash: hash, trocarSenha: false }).where(eq(usuarios.id, id));
+    await db.colecao(usuarios).atualizar(id, { senhaHash: hash, trocarSenha: false });
   }
 
   // Categorias, quartos e temporadas.
@@ -278,11 +296,11 @@ export async function semear() {
     },
   });
   // A primeira parcela do John já caiu na conta do hotel.
-  const [primeira] = await db
-    .select({ id: parcelas.id })
-    .from(parcelas)
-    .innerJoin(pagamentos, eq(pagamentos.id, parcelas.pagamentoId))
-    .where(sql`${pagamentos.reservaId} in (select id from reservas where titular_id = ${john.id}) and ${parcelas.numero} = 1`);
+  const doJohn = new Set((await db.colecao(reservas).listar((r) => r.titularId === john.id)).map((r) => r.id));
+  const pagamentosDoJohn = new Set(
+    (await db.colecao(pagamentos).listar((p) => doJohn.has(p.reservaId))).map((p) => p.id),
+  );
+  const primeira = (await db.colecao(parcelas).buscar((x) => pagamentosDoJohn.has(x.pagamentoId) && x.numero === 1))!;
   await baixarParcelas(ator, { ids: [primeira.id], recebidaEm: dia(-14) });
 
   // Não compareceu (há 5 dias) e cancelada com multa e devolução do resto do sinal.

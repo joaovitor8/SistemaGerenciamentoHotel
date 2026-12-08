@@ -1,5 +1,0 @@
-# O que é: regras do Git para quebra de linha.
-# Onde é usado: em todo checkout. Scripts e Dockerfiles rodam em Linux e quebram com CRLF.
-*.sh text eol=lf
-Dockerfile text eol=lf
-infra/Caddyfile text eol=lf

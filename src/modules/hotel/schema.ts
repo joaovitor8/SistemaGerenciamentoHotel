@@ -1,25 +1,36 @@
-// O que é: a tabela com os dados do estabelecimento. Ela tem sempre uma única linha.
-// Onde é usado: hotel/service.ts e "npm run db:gerar".
+// O que é: a coleção com os dados do hotel (arquivo dados/hotel.json, sempre um registro com id 1).
+// Onde é usado: hotel/service.ts.
 
-import { sql } from "drizzle-orm";
-import { check, integer, pgTable, text } from "drizzle-orm/pg-core";
+import { colecao } from "@/lib/db/colecao";
 
-// Dados, horários, regras e Wi-Fi do hotel.
-export const hotel = pgTable(
-  "hotel",
-  {
-    id: integer("id").primaryKey().default(1),
-    nome: text("nome").notNull().default(""),
-    documento: text("documento").notNull().default(""),
-    telefone: text("telefone").notNull().default(""),
-    email: text("email").notNull().default(""),
-    endereco: text("endereco").notNull().default(""),
-    horarioCheckin: text("horario_checkin").notNull().default("14:00"),
-    horarioCheckout: text("horario_checkout").notNull().default("12:00"),
-    regras: text("regras").notNull().default(""),
-    wifiRede: text("wifi_rede").notNull().default(""),
-    wifiSenha: text("wifi_senha").notNull().default(""),
-    prazoGuardaAnos: integer("prazo_guarda_anos").notNull().default(5),
-  },
-  (t) => [check("hotel_linha_unica", sql`${t.id} = 1`)],
-);
+export const hotel = colecao<{
+  id: number;
+  nome: string;
+  documento: string;
+  telefone: string;
+  email: string;
+  endereco: string;
+  horarioCheckin: string;
+  horarioCheckout: string;
+  regras: string;
+  wifiRede: string;
+  wifiSenha: string;
+  prazoGuardaAnos: number;
+}>("hotel", {
+  padroes: () => ({
+    id: 1,
+    nome: "",
+    documento: "",
+    telefone: "",
+    email: "",
+    endereco: "",
+    horarioCheckin: "14:00",
+    horarioCheckout: "12:00",
+    regras: "",
+    wifiRede: "",
+    wifiSenha: "",
+    prazoGuardaAnos: 5,
+  }),
+  // Sempre um registro só.
+  unicos: [{ nome: "hotel_linha_unica", campos: [] }],
+});

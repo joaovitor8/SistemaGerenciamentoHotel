@@ -1,0 +1,168 @@
+[
+  {
+    "pagamentoId": null,
+    "emitidoEm": "2026-11-25T17:41:02.309Z",
+    "impressoes": 0,
+    "numero": 1,
+    "tipo": "extrato_fechamento",
+    "reservaId": "06ce7743-ef72-4101-be42-4ba61313dde9",
+    "dados": {
+      "numero": 1,
+      "tipo": "extrato_fechamento",
+      "emitidoEm": "2026-12-08T17:41:02.308Z",
+      "hotel": {
+        "nome": "Pousada Mar Azul",
+        "documento": "12.345.678/0001-95",
+        "endereco": "Rua das Gaivotas, 210 - Praia do Rosa, Imbituba - SC, 88780-000",
+        "telefone": "(48) 3333-4444"
+      },
+      "hospede": {
+        "nome": "Carlos Eduardo Nunes",
+        "documento": "***.920.475-**"
+      },
+      "reserva": {
+        "quarto": "101",
+        "entrada": "2026-12-08",
+        "saida": "2026-12-11"
+      },
+      "noites": [
+        {
+          "data": "2026-12-08",
+          "valor": 22000
+        },
+        {
+          "data": "2026-12-09",
+          "valor": 22000
+        },
+        {
+          "data": "2026-12-10",
+          "valor": 22000
+        }
+      ],
+      "lancamentos": [
+        {
+          "tipo": "extra",
+          "descricao": "Lavanderia",
+          "valor": 3500
+        }
+      ],
+      "pagamentos": [
+        {
+          "forma": "pix",
+          "valor": 69500,
+          "data": "2026-12-08T17:41:02.303Z",
+          "parcelas": null
+        }
+      ],
+      "resumo": {
+        "noites": 66000,
+        "extras": 3500,
+        "descontos": 0,
+        "total": 69500,
+        "pago": 69500,
+        "saldo": 0
+      },
+      "linkHospede": "http://localhost:3000/r/5xJA9gh9lrqRebe7EM2uQ4cmyIOyIp453nvqm4BSd4M"
+    },
+    "emitidoPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "50f78489-339e-4419-9562-47ea5511e645"
+  },
+  {
+    "pagamentoId": "de709412-92b8-414e-8a33-531073f12b13",
+    "emitidoEm": "2026-11-30T17:41:02.365Z",
+    "impressoes": 0,
+    "numero": 2,
+    "tipo": "pagamento",
+    "reservaId": "0fb6c51f-9b63-447a-a5f1-165ebbcdad21",
+    "dados": {
+      "numero": 2,
+      "tipo": "pagamento",
+      "emitidoEm": "2026-12-08T17:41:02.365Z",
+      "hotel": {
+        "nome": "Pousada Mar Azul",
+        "documento": "12.345.678/0001-95",
+        "endereco": "Rua das Gaivotas, 210 - Praia do Rosa, Imbituba - SC, 88780-000",
+        "telefone": "(48) 3333-4444"
+      },
+      "hospede": {
+        "nome": "Fernanda Oliveira Castro",
+        "documento": "***.153.948-**"
+      },
+      "reserva": {
+        "quarto": "201",
+        "entrada": "2026-12-08",
+        "saida": "2026-12-10"
+      },
+      "noites": [],
+      "lancamentos": [],
+      "pagamentos": [
+        {
+          "forma": "cartao_credito",
+          "valor": 64000,
+          "data": "2026-12-08T17:41:02.359Z",
+          "parcelas": 3
+        }
+      ],
+      "resumo": {
+        "noites": 64000,
+        "extras": 0,
+        "descontos": 0,
+        "total": 64000,
+        "pago": 64000,
+        "saldo": 0
+      },
+      "linkHospede": "http://localhost:3000/r/UPDue6sc8K9c6MWo-SgKqHyoWGrsjgTSYelF7jXUZsU"
+    },
+    "emitidoPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "55ca0569-76a6-4762-8d64-41e293b4122d"
+  },
+  {
+    "pagamentoId": "93a7e1b1-8c52-49c2-bee1-e6d45058c750",
+    "emitidoEm": "2026-12-08T17:41:02.691Z",
+    "impressoes": 0,
+    "numero": 3,
+    "tipo": "pagamento",
+    "reservaId": "2959a9d1-8393-4c9c-ada6-5cd3313d3afc",
+    "dados": {
+      "numero": 3,
+      "tipo": "pagamento",
+      "emitidoEm": "2026-12-08T17:41:02.690Z",
+      "hotel": {
+        "nome": "Pousada Mar Azul",
+        "documento": "12.345.678/0001-95",
+        "endereco": "Rua das Gaivotas, 210 - Praia do Rosa, Imbituba - SC, 88780-000",
+        "telefone": "(48) 3333-4444"
+      },
+      "hospede": {
+        "nome": "Ana Beatriz Souza",
+        "documento": "***.258.369-**"
+      },
+      "reserva": {
+        "quarto": "103",
+        "entrada": "2026-12-07",
+        "saida": "2026-12-10"
+      },
+      "noites": [],
+      "lancamentos": [],
+      "pagamentos": [
+        {
+          "forma": "pix",
+          "valor": 30000,
+          "data": "2026-12-08T17:41:02.685Z",
+          "parcelas": null
+        }
+      ],
+      "resumo": {
+        "noites": 66000,
+        "extras": 18000,
+        "descontos": 0,
+        "total": 84000,
+        "pago": 30000,
+        "saldo": 54000
+      },
+      "linkHospede": "http://localhost:3000/r/p5HUw9U6SU9oTVp5z0v49-LqYFPMdIWokCVh0GCEGMg"
+    },
+    "emitidoPor": "5102b563-0f88-4f03-a5b9-4b583e1860ba",
+    "id": "656507f0-e7fa-485b-bcec-9b69e1c9e6a9"
+  }
+]

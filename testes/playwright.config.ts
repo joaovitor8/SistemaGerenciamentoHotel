@@ -4,9 +4,10 @@
 import "dotenv/config";
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { PASTA_DADOS_E2E } from "./apoio/pastas";
 
-// Os testes criam dados direto no banco de teste, o mesmo usado pelo servidor.
-process.env.DATABASE_URL = process.env.DATABASE_URL_TESTE;
+// Os testes criam dados direto na pasta de dados de teste, a mesma usada pelo servidor.
+process.env.DADOS_DIR = PASTA_DADOS_E2E;
 
 const PORTA = 3100;
 
@@ -30,6 +31,6 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     // DEMO=1: os testes também cobrem o modo demonstração (só afeta as contas @demo.local).
-    env: { DATABASE_URL: process.env.DATABASE_URL_TESTE!, DEMO: "1" },
+    env: { DADOS_DIR: PASTA_DADOS_E2E, DEMO: "1" },
   },
 });
